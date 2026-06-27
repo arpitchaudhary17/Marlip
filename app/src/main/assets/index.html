@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Marlip — Every Job. Every Industry. One Platform.</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+  import { getAnalytics, isSupported as analyticsSupported } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-analytics.js";
+  import {
+    getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
+  } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+  import {
+    getFirestore, doc, setDoc, getDoc, getDocs, updateDoc, collection,
+    addDoc, query, orderBy, onSnapshot, serverTimestamp, limit
+  } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD5C_ELS7YFi3e1NKkAxCTHgAIlpJfSN5w",
+    authDomain: "marlip.firebaseapp.com",
+    projectId: "marlip",
+    storageBucket: "marlip.firebasestorage.app",
+    messagingSenderId: "517316651829",
+    appId: "1:517316651829:web:0d90357700d301fb33fa7c",
+    measurementId: "G-3V3DFEKEV1"
+  };
+
+  const fbApp = initializeApp(firebaseConfig);
+  analyticsSupported().then(ok=>{ if(ok) getAnalytics(fbApp); }).catch(()=>{});
+  const auth = getAuth(fbApp);
+  const db = getFirestore(fbApp);
+
+  // Expose to the global (non-module) script below as window.Marlip*
+  window.MarlipAuth = auth;
+  window.MarlipDB = db;
+  window.MarlipFns = {
+    createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
+    onAuthStateChanged, updateProfile, sendPasswordResetEmail,
+    doc, setDoc, getDoc, getDocs, updateDoc, collection, addDoc, query,
+    orderBy, onSnapshot, serverTimestamp, limit
+  };
+
+  // Fire a custom event once Firebase is ready, and watch auth state
+  onAuthStateChanged(auth, (user) => {
+    window.dispatchEvent(new CustomEvent('marlip-auth-state', { detail: { user } }));
+  });
+  window.dispatchEvent(new CustomEvent('marlip-firebase-ready'));
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#07091e;color:#fff;overflow-x:hidden}
+:root{--g1:linear-gradient(135deg,#6366f1,#a855f7,#ec4899);--glass:rgba(255,255,255,0.06);--glass2:rgba(255,255,255,0.11);--bd:rgba(255,255,255,0.13);--bd2:rgba(255,255,255,0.25)}
+nav{position:sticky;top:0;z-index:100;height:62px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;background:rgba(7,9,30,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--bd)}
+.logo{display:flex;align-items:center;gap:10px;cursor:pointer}
+.logo-mark{width:34px;height:34px;border-radius:10px;background:var(--g1);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#fff;flex-shrink:0}
+.logo-text{font-size:20px;font-weight:900;background:var(--g1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-0.5px}
+.nav-links{display:flex;gap:24px}
+.nav-links a{color:rgba(255,255,255,0.82);text-decoration:none;font-size:13px;font-weight:600;cursor:pointer;transition:color .15s}
+.nav-links a:hover{color:#fff}
+.nav-right{display:flex;align-items:center;gap:10px}
+.n-btn{padding:8px 20px;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:'Inter',sans-serif;transition:all .15s;color:#fff}
+.n-ghost{background:rgba(255,255,255,0.1);border:1.5px solid rgba(255,255,255,0.28)}
+.n-ghost:hover{background:rgba(255,255,255,0.17)}
+.n-pri{background:var(--g1)}
+.n-pri:hover{opacity:.88;transform:translateY(-1px)}
+.n-btn:active{transform:scale(.97)}
+.nav-bell{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;font-size:15px;transition:background .15s}
+.nav-bell:hover{background:rgba(255,255,255,0.15)}
+.bell-dot{position:absolute;top:7px;right:7px;width:7px;height:7px;background:#f43f5e;border-radius:50%;border:2px solid #07091e}
+.nav-av{width:36px;height:36px;border-radius:50%;background:var(--g1);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;cursor:pointer;flex-shrink:0}
+.toast{position:fixed;bottom:22px;right:22px;background:#1a1c3e;border:1.5px solid rgba(99,102,241,.6);border-radius:14px;padding:12px 20px;font-size:13px;font-weight:600;color:#fff;z-index:9999;opacity:0;transform:translateY(10px);transition:all .28s;pointer-events:none;max-width:320px;line-height:1.5}
+.toast.show{opacity:1;transform:translateY(0)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:500;align-items:center;justify-content:center;padding:20px}
+.modal-bg.open{display:flex}
+.modal{background:#0e1030;border:1.5px solid var(--bd2);border-radius:24px;padding:32px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;position:relative}
+.modal h3{font-size:20px;font-weight:800;color:#fff;margin-bottom:6px}
+.modal-sub{font-size:13px;color:rgba(255,255,255,0.55);margin-bottom:22px}
+.modal-close{position:absolute;top:16px;right:18px;font-size:22px;cursor:pointer;color:rgba(255,255,255,0.5);background:none;border:none;line-height:1}
+.modal-close:hover{color:#fff}
+.fg{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.fl{font-size:12px;font-weight:700;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:.5px}
+.fi{background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.18);border-radius:11px;padding:11px 14px;font-size:14px;color:#fff;font-family:'Inter',sans-serif;outline:none;transition:border-color .15s;width:100%}
+.fi:focus{border-color:rgba(99,102,241,.6)}
+.fi::placeholder{color:rgba(255,255,255,0.3)}
+.fsel{background:#0e1030;border:1.5px solid rgba(255,255,255,0.18);border-radius:11px;padding:11px 14px;font-size:14px;color:#fff;font-family:'Inter',sans-serif;outline:none;width:100%;cursor:pointer}
+.fsel option{background:#1a1c3e}
+.fta{background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.18);border-radius:11px;padding:11px 14px;font-size:14px;color:#fff;font-family:'Inter',sans-serif;outline:none;width:100%;resize:vertical;min-height:90px}
+.fta:focus{border-color:rgba(99,102,241,.6)}
+.fta::placeholder{color:rgba(255,255,255,0.3)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fsub{width:100%;padding:13px;background:var(--g1);border:none;border-radius:12px;color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:'Inter',sans-serif;margin-top:4px;transition:all .18s}
+.fsub:hover{opacity:.88;transform:translateY(-1px)}
+.fsub:active{transform:scale(.97)}
+.flink{text-align:center;margin-top:14px;font-size:13px;color:rgba(255,255,255,0.5)}
+.flink span{color:#a5b4fc;cursor:pointer;font-weight:700}
+.flink span:hover{text-decoration:underline}
+.notif-panel{display:none;position:fixed;top:70px;right:22px;background:#0e1030;border:1.5px solid var(--bd2);border-radius:20px;width:320px;z-index:400;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.notif-panel.open{display:block}
+.np-hd{padding:16px 18px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between}
+.np-title{font-size:14px;font-weight:800;color:#fff}
+.np-mark{font-size:11px;color:#a5b4fc;cursor:pointer;font-weight:600}
+.np-list{max-height:340px;overflow-y:auto}
+.ni{padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.06);cursor:pointer;transition:background .15s;display:flex;gap:12px;align-items:flex-start}
+.ni:hover{background:rgba(255,255,255,0.04)}
+.ni.unread{background:rgba(99,102,241,0.07)}
+.ni-ico{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.ni-msg{font-size:12px;color:rgba(255,255,255,0.82);line-height:1.4;margin-bottom:3px}
+.ni-time{font-size:10px;color:rgba(255,255,255,0.38)}
+.pm{display:none;position:fixed;top:70px;right:22px;background:#0e1030;border:1.5px solid var(--bd2);border-radius:16px;width:220px;z-index:400;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.pm.open{display:block}
+.pm-hd{padding:16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px}
+.pm-av{width:40px;height:40px;border-radius:50%;background:var(--g1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;flex-shrink:0}
+.pm-name{font-size:13px;font-weight:800;color:#fff}
+.pm-plan{font-size:10px;color:#c4b5fd;font-weight:600}
+.pmi{padding:11px 16px;font-size:13px;color:rgba(255,255,255,0.78);cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:10px}
+.pmi:hover{background:rgba(255,255,255,0.06);color:#fff}
+.pmi.danger{color:#fb7185}
+.pmi.danger:hover{background:rgba(244,63,94,0.1)}
+.hero{min-height:calc(100vh - 62px);padding:56px 28px 44px;background:radial-gradient(ellipse at 15% 60%,rgba(99,102,241,.15),transparent 55%),radial-gradient(ellipse at 88% 18%,rgba(168,85,247,.12),transparent 50%),#07091e;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+.trust-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(99,102,241,.18);border:1.5px solid rgba(99,102,241,.4);border-radius:100px;padding:6px 16px;font-size:12px;font-weight:700;color:#c4b5fd;margin-bottom:20px}
+.trust-dot{width:8px;height:8px;background:#818cf8;border-radius:50%;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.hero h1{font-size:clamp(2rem,4.5vw,3.6rem);font-weight:900;line-height:1.07;letter-spacing:-1.5px;margin-bottom:18px;color:#fff}
+.hero h1 em{font-style:normal;background:var(--g1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-size:16px;color:rgba(255,255,255,0.75);line-height:1.7;max-width:460px;margin-bottom:28px}
+.hero-ctas{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:36px}
+.btn-pri{padding:14px 28px;background:var(--g1);border:none;border-radius:13px;color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:'Inter',sans-serif;transition:all .18s;white-space:nowrap}
+.btn-pri:hover{opacity:.88;transform:translateY(-2px)}
+.btn-pri:active{transform:scale(.97)}
+.btn-out{padding:14px 28px;background:rgba(255,255,255,0.09);border:1.5px solid rgba(255,255,255,0.3);border-radius:13px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all .18s;white-space:nowrap}
+.btn-out:hover{background:rgba(255,255,255,0.16);transform:translateY(-2px)}
+.btn-out:active{transform:scale(.97)}
+.hero-stats{display:flex;gap:28px;flex-wrap:wrap}
+.stat-num{font-size:1.5rem;font-weight:900;background:var(--g1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;display:block}
+.stat-lbl{font-size:11px;color:rgba(255,255,255,0.55);font-weight:600;margin-top:2px;display:block}
+.hero-vis{position:relative;display:flex;justify-content:center;align-items:center}
+.hero-box{width:min(400px,100%);aspect-ratio:1;border-radius:28px;background:rgba(99,102,241,.1);border:1.5px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;position:relative;overflow:visible}
+.flt-card{position:absolute;background:rgba(10,12,36,.97);border:1.5px solid rgba(255,255,255,0.22);border-radius:16px;padding:12px 16px;min-width:158px;cursor:pointer;transition:border-color .18s}
+.flt-card:hover{border-color:rgba(99,102,241,.7)}
+.flt-card:nth-child(1){animation:flt 4s ease-in-out infinite;top:18px;left:-56px}
+.flt-card:nth-child(2){animation:flt 4s 1.3s ease-in-out infinite;bottom:44px;left:-34px}
+.flt-card:nth-child(3){animation:flt 4s 2.6s ease-in-out infinite;top:58px;right:-54px}
+@keyframes flt{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.flt-lbl{font-size:10px;color:rgba(255,255,255,0.55);font-weight:700;text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px}
+.flt-name{font-size:13px;font-weight:800;color:#fff;margin-bottom:3px}
+.flt-sub{font-size:11px;color:rgba(255,255,255,0.55)}
+.fpill{display:inline-flex;border-radius:100px;padding:3px 9px;font-size:10px;font-weight:700;margin-top:6px}
+.fpi{background:rgba(99,102,241,.25);border:1px solid rgba(99,102,241,.5);color:#c4b5fd}
+.fpg{background:rgba(16,185,129,.25);border:1px solid rgba(16,185,129,.5);color:#6ee7b7}
+.sw{padding:0 28px;margin-top:-26px;position:relative;z-index:20}
+.sb{background:rgba(10,12,38,.98);border:1.5px solid rgba(255,255,255,0.25);border-radius:22px;padding:20px 24px;display:flex;align-items:center;gap:0}
+.sf{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;padding:0 16px}
+.sf:first-child{padding-left:0}
+.sf-lbl{font-size:10px;color:rgba(255,255,255,0.55);font-weight:700;text-transform:uppercase;letter-spacing:.7px}
+.sf-inp{background:transparent;border:none;outline:none;font-size:14px;color:#fff;font-family:'Inter',sans-serif;font-weight:600;width:100%;padding:2px 0}
+.sf-inp::placeholder{color:rgba(255,255,255,0.3);font-weight:400}
+.sf-val{font-size:13px;color:rgba(255,255,255,0.85);font-weight:600;padding:2px 0;min-height:22px}
+.sf-sel{background:transparent;border:none;outline:none;font-size:13px;color:rgba(255,255,255,0.85);font-family:'Inter',sans-serif;font-weight:600;width:100%;cursor:pointer;padding:2px 0}
+.sf-sel option{background:#1a1c3e;color:#fff}
+.s-div{width:1px;height:40px;background:rgba(255,255,255,0.2);flex-shrink:0;align-self:center}
+.s-btn{padding:13px 26px;background:var(--g1);border:none;border-radius:13px;color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:'Inter',sans-serif;white-space:nowrap;flex-shrink:0;margin-left:16px;transition:all .18s}
+.s-btn:hover{opacity:.88;transform:translateY(-1px)}
+.s-btn:active{transform:scale(.97)}
+.ai-bar{margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:30px}
+.ai-tag{display:inline-flex;align-items:center;border-radius:100px;padding:4px 13px;font-size:12px;font-weight:700;background:rgba(99,102,241,.22);border:1.5px solid rgba(99,102,241,.5);color:#c4b5fd;animation:tagIn .25s ease}
+@keyframes tagIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+.ai-hint{font-size:12px;color:rgba(255,255,255,0.5);font-style:italic}
+.s-count{font-size:12px;color:rgba(255,255,255,0.5);text-align:center;margin-top:8px;min-height:18px}
+.sec{padding:56px 28px}
+.sec-alt{background:rgba(99,102,241,.04);border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+.sec-hd{text-align:center;margin-bottom:40px}
+.sec-tag{display:inline-block;background:rgba(99,102,241,.2);border:1.5px solid rgba(99,102,241,.45);border-radius:100px;padding:4px 16px;font-size:11px;font-weight:700;color:#c4b5fd;letter-spacing:.5px;margin-bottom:12px;text-transform:uppercase}
+.sec-hd h2{font-size:clamp(1.7rem,3vw,2.5rem);font-weight:900;letter-spacing:-1px;margin-bottom:10px;color:#fff}
+.sec-sub{font-size:15px;color:rgba(255,255,255,0.65);max-width:500px;margin:0 auto;line-height:1.65}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
+.cat-card{background:var(--glass);border:1.5px solid var(--bd);border-radius:20px;padding:20px 16px;cursor:pointer;transition:all .22s;user-select:none}
+.cat-card:hover{transform:translateY(-5px);border-color:var(--bd2);background:var(--glass2)}
+.cat-card:active{transform:scale(.97)}
+.cat-card.sel{border-color:rgba(99,102,241,.7);background:rgba(99,102,241,.14)}
+.cat-ico{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:13px}
+.cat-title{font-size:13px;font-weight:800;color:#fff;margin-bottom:4px;line-height:1.25}
+.cat-sub{font-size:11px;color:rgba(255,255,255,0.55);line-height:1.35}
+.jg{display:grid;grid-template-columns:repeat(auto-fill,minmax(295px,1fr));gap:13px}
+.jc{background:var(--glass);border:1.5px solid var(--bd);border-radius:20px;padding:22px;cursor:pointer;transition:all .22s}
+.jc:hover{transform:translateY(-4px);border-color:var(--bd2);background:var(--glass2)}
+.jc[data-h="1"]{display:none}
+.jc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:13px;gap:10px}
+.jc-logo{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#fff;flex-shrink:0}
+.jc-info{flex:1;min-width:0}
+.jc-title{font-size:15px;font-weight:800;color:#fff;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jc-co{font-size:12px;color:rgba(255,255,255,0.6)}
+.jc-feat{background:rgba(245,158,11,.2);border:1.5px solid rgba(245,158,11,.45);border-radius:100px;padding:3px 11px;font-size:10px;font-weight:800;color:#fde68a;white-space:nowrap;flex-shrink:0}
+.tag-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.tg{padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;border:1.5px solid}
+.tg-r{background:rgba(16,185,129,.15);color:#6ee7b7;border-color:rgba(16,185,129,.38)}
+.tg-f{background:rgba(99,102,241,.15);color:#c4b5fd;border-color:rgba(99,102,241,.38)}
+.tg-c{background:rgba(245,158,11,.15);color:#fde68a;border-color:rgba(245,158,11,.38)}
+.tg-o{background:rgba(244,63,94,.15);color:#fca5a5;border-color:rgba(244,63,94,.38)}
+.tg-p{background:rgba(168,85,247,.15);color:#e9d5ff;border-color:rgba(168,85,247,.38)}
+.jc-bot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.salary{font-size:14px;font-weight:800;background:var(--g1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.apply-btn{padding:9px 22px;background:var(--g1);border:none;border-radius:11px;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:'Inter',sans-serif;transition:all .18s;white-space:nowrap;flex-shrink:0}
+.apply-btn:hover{opacity:.88;transform:translateY(-1px)}
+.apply-btn:active{transform:scale(.96)}
+.apply-btn.applied{background:rgba(16,185,129,.28);border:1.5px solid rgba(16,185,129,.55);color:#6ee7b7;cursor:default}
+.no-jm{display:none;text-align:center;padding:32px;color:rgba(255,255,255,0.6);font-size:14px}
+.no-jm span{color:#a5b4fc;cursor:pointer;font-weight:800;text-decoration:underline}
+.va-wrap{text-align:center;margin-top:28px}
+.va-btn{padding:12px 28px;background:rgba(255,255,255,0.09);border:1.5px solid rgba(255,255,255,0.3);border-radius:13px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all .18s}
+.va-btn:hover{background:rgba(255,255,255,0.16);transform:translateY(-1px)}
+.va-btn:active{transform:scale(.97)}
+.wk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:13px}
+.wk{background:var(--glass);border:1.5px solid var(--bd);border-radius:20px;padding:22px;text-align:center;transition:all .22s}
+.wk:hover{transform:translateY(-5px);border-color:var(--bd2);background:var(--glass2)}
+.wk.con{border-color:rgba(16,185,129,.5)}
+.wk-av{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900;color:#fff;position:relative}
+.wk-dot{position:absolute;bottom:2px;right:2px;width:13px;height:13px;background:#10b981;border-radius:50%;border:2px solid #07091e}
+.wk-name{font-size:14px;font-weight:800;color:#fff;margin-bottom:3px}
+.wk-role{font-size:12px;color:rgba(255,255,255,0.6);margin-bottom:7px}
+.wk-stars{color:#fbbf24;font-size:12px;margin-bottom:7px}
+.wk-rev{font-size:10px;color:rgba(255,255,255,0.42)}
+.wk-bd{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.bdg-v{background:rgba(99,102,241,.22);border:1.5px solid rgba(99,102,241,.45);border-radius:100px;padding:3px 10px;font-size:10px;font-weight:700;color:#c4b5fd}
+.bdg-t{background:rgba(245,158,11,.22);border:1.5px solid rgba(245,158,11,.45);border-radius:100px;padding:3px 10px;font-size:10px;font-weight:700;color:#fde68a}
+.wk-rate{font-size:13px;font-weight:800;background:var(--g1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:12px}
+.hire-btn{width:100%;padding:9px;background:rgba(255,255,255,0.09);border:1.5px solid rgba(255,255,255,0.3);border-radius:11px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all .18s}
+.hire-btn:hover{background:var(--g1);border-color:transparent;color:#fff}
+.hire-btn:active{transform:scale(.97)}
+.hire-btn.hired{background:rgba(16,185,129,.22);border-color:rgba(16,185,129,.5);color:#6ee7b7;cursor:default}
+/* ── WhatsApp-style Chat ── */
+.chat-wrap{display:flex;height:560px;border:1.5px solid var(--bd);border-radius:20px;overflow:hidden}
+.chat-sb{width:240px;flex-shrink:0;background:rgba(8,10,28,0.9);border-right:1px solid var(--bd);display:flex;flex-direction:column}
+.chat-sb-hd{padding:14px 16px;font-size:13px;font-weight:800;color:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.chat-sb-hd span{font-size:14px;font-weight:900}
+.chat-sb-new{width:28px;height:28px;border-radius:50%;background:var(--g1);border:none;color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.chat-sb-search{padding:8px 12px;border-bottom:1px solid var(--bd);flex-shrink:0}
+.chat-sb-search input{width:100%;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);border-radius:20px;padding:7px 12px;font-size:12px;color:#fff;font-family:'Inter',sans-serif;outline:none}
+.chat-sb-search input::placeholder{color:rgba(255,255,255,0.3)}
+.chat-sb-list{flex:1;overflow-y:auto}
+.chat-ct{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;transition:background .15s;border-bottom:1px solid rgba(255,255,255,0.04);position:relative}
+.chat-ct:hover{background:rgba(255,255,255,0.04)}
+.chat-ct.active{background:rgba(99,102,241,0.14);border-left:3px solid #6366f1}
+.chat-av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;flex-shrink:0;position:relative}
+.chat-av-dot{position:absolute;bottom:1px;right:1px;width:10px;height:10px;background:#10b981;border-radius:50%;border:2px solid #08091c}
+.chat-ct-info{flex:1;min-width:0}
+.chat-cname{font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-clast{font-size:10px;color:rgba(255,255,255,0.42);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.chat-ct-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.chat-ct-time{font-size:9px;color:rgba(255,255,255,0.35)}
+.chat-ct-badge{background:#6366f1;color:#fff;font-size:9px;font-weight:800;border-radius:100px;padding:1px 6px;min-width:16px;text-align:center}
+.chat-main{flex:1;display:flex;flex-direction:column;min-width:0;background:rgba(7,9,22,0.97)}
+.chat-hd{padding:12px 18px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;background:rgba(12,14,38,0.95);flex-shrink:0}
+.chat-hd-left{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.chat-hd-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;flex-shrink:0;cursor:pointer}
+.chat-hd-info{flex:1;min-width:0}
+.chat-hd-name{font-size:13px;font-weight:800;color:#fff}
+.chat-hd-status{font-size:10px;color:#34d399}
+.chat-hd-actions{display:flex;gap:4px;align-items:center}
+.chat-icon-btn{width:34px;height:34px;border-radius:50%;border:none;background:transparent;color:rgba(255,255,255,0.55);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.chat-icon-btn:hover{background:rgba(255,255,255,0.08);color:#fff}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:4px;background-image:radial-gradient(rgba(99,102,241,0.04) 1px,transparent 1px);background-size:20px 20px}
+.msg-date-divider{text-align:center;margin:10px 0;font-size:10px;font-weight:700;color:rgba(255,255,255,0.3);display:flex;align-items:center;gap:8px}
+.msg-date-divider::before,.msg-date-divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.08)}
+.msg-row{display:flex;gap:8px;align-items:flex-end;margin-bottom:2px}
+.msg-row.me{justify-content:flex-end}
+.msg-row+.msg-row:not(.me){margin-top:6px}
+.msg-row.me+.msg-row.me{margin-top:2px}
+.msg-av-sm{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff;flex-shrink:0}
+.msg-bubble-wrap{display:flex;flex-direction:column;max-width:260px}
+.bubble{padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.5;word-break:break-word;position:relative}
+.b-them{background:#1e2246;border:1px solid rgba(255,255,255,0.08);border-bottom-left-radius:4px;color:rgba(255,255,255,0.92)}
+.b-me{background:linear-gradient(135deg,#4f52cc,#8b5cf6);border-bottom-right-radius:4px;color:#fff}
+.b-meta{display:flex;align-items:center;gap:4px;margin-top:3px}
+.b-time{font-size:9px;color:rgba(255,255,255,0.35)}
+.me .b-meta{justify-content:flex-end}
+.b-tick{font-size:9px;color:rgba(255,255,255,0.4)}
+.b-tick.seen{color:#60a5fa}
+.chat-inp-row{padding:10px 14px;border-top:1px solid var(--bd);display:flex;gap:8px;align-items:flex-end;background:rgba(12,14,38,0.95);flex-shrink:0}
+.chat-inp-btns{display:flex;gap:4px;align-items:center}
+.chat-att-btn{width:34px;height:34px;border-radius:50%;background:transparent;border:none;color:rgba(255,255,255,0.5);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.chat-att-btn:hover{color:#fff;background:rgba(255,255,255,0.08)}
+.chat-inp-wrap{flex:1;background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.15);border-radius:22px;padding:8px 14px;display:flex;align-items:flex-end;gap:6px;transition:border-color .15s}
+.chat-inp-wrap:focus-within{border-color:rgba(99,102,241,0.5)}
+.chat-inp{flex:1;background:transparent;border:none;outline:none;font-size:13px;color:#fff;font-family:'Inter',sans-serif;resize:none;max-height:100px;overflow-y:auto;line-height:1.5}
+.chat-inp::placeholder{color:rgba(255,255,255,0.28)}
+.chat-emoji-btn{background:none;border:none;font-size:17px;cursor:pointer;color:rgba(255,255,255,0.45);flex-shrink:0;transition:color .15s;line-height:1}
+.chat-emoji-btn:hover{color:#fbbf24}
+.chat-send{width:40px;height:40px;border-radius:50%;background:var(--g1);border:none;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;flex-shrink:0;transition:all .18s;color:#fff}
+.chat-send:hover{opacity:.88;transform:scale(1.06)}
+.chat-send:active{transform:scale(.94)}
+.nc-result{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:10px;cursor:pointer;transition:background .15s}
+.nc-result:hover{background:rgba(255,255,255,0.06)}
+.nc-result-name{font-size:13px;font-weight:700;color:#fff}
+.nc-result-sub{font-size:11px;color:rgba(255,255,255,0.45)}
+.tr-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.tr-tab{padding:8px 18px;border-radius:100px;font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid rgba(255,255,255,0.2);background:transparent;color:rgba(255,255,255,0.6);font-family:'Inter',sans-serif;transition:all .18s}
+.tr-tab.on{background:var(--g1);border-color:transparent;color:#fff}
+.tr-list{display:flex;flex-direction:column;gap:10px}
+.tr-item{display:flex;align-items:center;gap:14px;padding:16px 18px;background:var(--glass);border:1.5px solid var(--bd);border-radius:16px;transition:all .22s}
+.tr-item:hover{border-color:var(--bd2);background:var(--glass2)}
+.tr-logo{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff;flex-shrink:0}
+.tr-info{flex:1;min-width:0}
+.tr-title{font-size:14px;font-weight:800;color:#fff;margin-bottom:2px}
+.tr-co{font-size:12px;color:rgba(255,255,255,0.5)}
+.tr-date{font-size:11px;color:rgba(255,255,255,0.38);margin-top:2px}
+.tr-st{padding:5px 12px;border-radius:100px;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.st-ap{background:rgba(99,102,241,.2);color:#c4b5fd;border:1px solid rgba(99,102,241,.35)}
+.st-sh{background:rgba(245,158,11,.2);color:#fde68a;border:1px solid rgba(245,158,11,.35)}
+.st-in{background:rgba(168,85,247,.2);color:#e9d5ff;border:1px solid rgba(168,85,247,.35)}
+.st-hi{background:rgba(16,185,129,.2);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
+.st-re{background:rgba(244,63,94,.2);color:#fca5a5;border:1px solid rgba(244,63,94,.35)}
+.tr-act{display:flex;gap:6px;flex-shrink:0}
+.tr-ab{padding:5px 12px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;border:1.5px solid rgba(255,255,255,0.22);background:transparent;color:#fff;font-family:'Inter',sans-serif;transition:all .15s}
+.tr-ab:hover{background:rgba(255,255,255,0.1)}
+.pj-steps{display:flex;gap:0;margin-bottom:24px;border-radius:12px;overflow:hidden;border:1.5px solid var(--bd)}
+.pjs{flex:1;padding:10px;text-align:center;font-size:12px;font-weight:700;color:rgba(255,255,255,0.5);background:var(--glass);cursor:pointer;border-right:1px solid var(--bd)}
+.pjs:last-child{border-right:none}
+.pjs.on{background:rgba(99,102,241,.2);color:#c4b5fd}
+.pjs.done{background:rgba(16,185,129,.1);color:#6ee7b7}
+.flow-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding-top:8px}
+.flow-step{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer}
+.flow-circle{width:52px;height:52px;border-radius:50%;border:2px solid rgba(99,102,241,.5);background:rgba(99,102,241,.12);display:flex;align-items:center;justify-content:center;font-size:20px;transition:all .2s}
+.flow-step:hover .flow-circle{background:rgba(99,102,241,.28);border-color:rgba(99,102,241,.9);transform:scale(1.09)}
+.flow-step.on .flow-circle{background:var(--g1);border-color:transparent}
+.flow-lbl{font-size:10px;font-weight:700;color:rgba(255,255,255,0.65);text-align:center;max-width:64px}
+.flow-arr{font-size:18px;color:rgba(99,102,241,.5);margin-bottom:22px;align-self:center;padding:0 2px}
+.flow-info{margin-top:20px;padding:16px 22px;background:rgba(99,102,241,.1);border:1.5px solid rgba(99,102,241,.3);border-radius:14px;font-size:13px;color:rgba(255,255,255,0.82);max-width:540px;margin-left:auto;margin-right:auto;line-height:1.6;text-align:center}
+.prem-banner{margin:0 28px 28px;background:linear-gradient(135deg,#191746,#29175d,#170433);border:1.5px solid rgba(168,85,247,.38);border-radius:26px;padding:48px 40px;display:grid;grid-template-columns:1fr auto;gap:32px;align-items:center;position:relative;overflow:hidden}
+.prem-banner::before{content:'';position:absolute;top:-80px;right:-80px;width:300px;height:300px;background:radial-gradient(circle,rgba(168,85,247,.2),transparent 65%);pointer-events:none}
+.pb-inner{position:relative;z-index:1}
+.pb-crown{font-size:2.4rem;display:block;margin-bottom:12px}
+.pb-title{font-size:clamp(1.8rem,3vw,2.4rem);font-weight:900;letter-spacing:-.5px;color:#fff;margin-bottom:10px}
+.pb-title span{background:var(--g1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.pb-sub{font-size:15px;color:rgba(255,255,255,0.72);max-width:400px;line-height:1.65;margin-bottom:22px}
+.pb-btn{padding:14px 32px;background:var(--g1);border:none;border-radius:14px;color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:'Inter',sans-serif;transition:all .18s;white-space:nowrap}
+.pb-btn:hover{opacity:.88;transform:translateY(-2px)}
+.pb-btn:active{transform:scale(.97)}
+.pb-feats{display:flex;flex-direction:column;gap:13px;position:relative;z-index:1;flex-shrink:0}
+.pb-feat{display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,0.82);white-space:nowrap}
+.pb-fi{width:26px;height:26px;border-radius:8px;background:rgba(168,85,247,.3);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:18px;margin-bottom:40px}
+.plan{background:var(--glass);border:1.5px solid var(--bd);border-radius:22px;padding:28px 24px;position:relative;transition:transform .22s}
+.plan:hover{transform:translateY(-3px)}
+.plan.hot{border-color:rgba(99,102,241,.6);background:rgba(99,102,241,.1)}
+.pop-badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--g1);border-radius:100px;padding:4px 18px;font-size:11px;font-weight:800;color:#fff;white-space:nowrap}
+.plan-name{font-size:12px;font-weight:800;color:rgba(255,255,255,.58);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.plan-price{font-size:2.8rem;font-weight:900;letter-spacing:-2px;line-height:1;color:#fff;margin-bottom:3px}
+.plan-price sup{font-size:1.1rem;vertical-align:super;letter-spacing:0;color:#fff}
+.plan-price sub{font-size:13px;font-weight:500;color:rgba(255,255,255,.48);vertical-align:baseline;letter-spacing:0}
+.plan-per{font-size:12px;color:rgba(255,255,255,.48);margin-bottom:20px}
+.plan-feats{list-style:none;display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
+.plan-feats li{display:flex;align-items:center;gap:9px;font-size:13px;color:rgba(255,255,255,.82)}
+.chk{width:19px;height:19px;border-radius:6px;background:rgba(16,185,129,.2);border:1.5px solid rgba(16,185,129,.45);display:flex;align-items:center;justify-content:center;font-size:10px;color:#6ee7b7;flex-shrink:0}
+.plan-btn{width:100%;padding:13px;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;transition:all .18s;font-family:'Inter',sans-serif;border:none;color:#fff}
+.plan-btn:active{transform:scale(.97)}
+.p-out{background:transparent;border:1.5px solid rgba(255,255,255,.3)}
+.p-out:hover{background:rgba(255,255,255,.1)}
+.p-grad{background:var(--g1)}
+.p-grad:hover{opacity:.88;transform:translateY(-1px)}
+.plan-btn.sel{background:rgba(16,185,129,.25);border:1.5px solid rgba(16,185,129,.55);color:#6ee7b7;cursor:default}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:13px}
+.bcard{background:var(--glass);border:1.5px solid var(--bd);border-radius:19px;padding:20px;transition:all .22s;cursor:pointer}
+.bcard:hover{border-color:var(--bd2);transform:translateY(-3px)}
+.bcard:active{transform:scale(.97)}
+.bico{font-size:26px;margin-bottom:10px}
+.bnm{font-size:13px;font-weight:800;color:#fff;margin-bottom:4px}
+.bds{font-size:11px;color:rgba(255,255,255,.6);margin-bottom:10px;line-height:1.5}
+.bpr{font-size:16px;font-weight:900;background:var(--g1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:12px}
+.bbt{width:100%;padding:9px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;font-family:'Inter',sans-serif;border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#fff;transition:all .18s}
+.bbt:hover{background:var(--g1);border-color:transparent;color:#fff}
+.bbt:active{transform:scale(.97)}
+.bbt.added{background:rgba(16,185,129,.22);border-color:rgba(16,185,129,.5);color:#6ee7b7;cursor:default}
+.prof-grid{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}
+.prof-card{background:var(--glass);border:1.5px solid var(--bd);border-radius:22px;padding:24px;text-align:center}
+.prof-av{width:80px;height:80px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#fff;position:relative}
+.prof-av-dot{position:absolute;bottom:4px;right:4px;width:14px;height:14px;background:#10b981;border-radius:50%;border:2px solid #07091e}
+.prof-name{font-size:18px;font-weight:900;color:#fff;margin-bottom:4px}
+.prof-role{font-size:13px;color:rgba(255,255,255,0.6);margin-bottom:10px}
+.prof-badges{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.pstats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+.ps{background:rgba(255,255,255,0.06);border-radius:10px;padding:10px 6px;text-align:center}
+.ps-n{font-size:16px;font-weight:900;background:var(--g1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.ps-l{font-size:9px;color:rgba(255,255,255,0.45);margin-top:2px}
+.pm-items{display:flex;flex-direction:column;gap:8px}
+.pmit{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:rgba(255,255,255,0.06);border:1px solid var(--bd);border-radius:12px;cursor:pointer;transition:background .15s}
+.pmit:hover{background:rgba(255,255,255,0.1)}
+.pmit-l{display:flex;align-items:center;gap:10px}
+.pmit-ico{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.pmit-n{font-size:13px;font-weight:700;color:#fff}
+.pmit-s{font-size:10px;color:rgba(255,255,255,0.45);margin-top:1px}
+.pmit-arr{color:rgba(255,255,255,0.35);font-size:14px}
+.prof-right{display:flex;flex-direction:column;gap:14px}
+.psec{background:var(--glass);border:1.5px solid var(--bd);border-radius:18px;padding:20px}
+.psec-title{font-size:14px;font-weight:800;color:#fff;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.edit-btn{padding:5px 12px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;border:1.5px solid rgba(255,255,255,0.25);background:transparent;color:rgba(255,255,255,0.7);font-family:'Inter',sans-serif;transition:all .15s}
+.edit-btn:hover{background:rgba(255,255,255,0.1);color:#fff}
+.skill-tags{display:flex;flex-wrap:wrap;gap:8px}
+.stag{padding:5px 13px;border-radius:100px;font-size:12px;font-weight:600;background:rgba(99,102,241,.18);border:1.5px solid rgba(99,102,241,.35);color:#c4b5fd}
+.port-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.port-item{aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;transition:transform .18s}
+.port-item:hover{transform:scale(1.05)}
+.rv-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd)}
+.rv-item:last-child{border-bottom:none;padding-bottom:0}
+.rv-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;flex-shrink:0}
+.rv-name{font-size:13px;font-weight:700;color:#fff}
+.rv-stars{color:#fbbf24;font-size:11px}
+.rv-txt{font-size:12px;color:rgba(255,255,255,0.65);margin-top:4px;line-height:1.5}
+.rv-date{font-size:10px;color:rgba(255,255,255,0.35);margin-top:3px}
+.ent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-bottom:36px}
+.ent-card{background:var(--glass);border:1.5px solid var(--bd);border-radius:20px;padding:24px}
+.ent-ico{font-size:28px;margin-bottom:12px}
+.ent-title{font-size:15px;font-weight:800;color:#fff;margin-bottom:6px}
+.ent-desc{font-size:13px;color:rgba(255,255,255,0.6);line-height:1.55}
+footer{background:rgba(255,255,255,.025);border-top:1px solid var(--bd);padding:32px 28px;text-align:center}
+.flogo{font-size:22px;font-weight:900;background:var(--g1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
+.flinks{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;margin:12px 0}
+.flinks a{color:rgba(255,255,255,.55);text-decoration:none;font-size:12px;font-weight:600;cursor:pointer;transition:color .15s}
+.flinks a:hover{color:rgba(255,255,255,.9)}
+.fcopy{color:rgba(255,255,255,.38);font-size:13px}
+.mob-nav{width:100%;background:rgba(8,10,32,.97);backdrop-filter:blur(18px);border-top:1px solid var(--bd);padding:8px 0 18px;display:none;position:fixed;bottom:0;left:0;z-index:100}
+.mob-inner{display:flex;align-items:center;justify-content:space-around;padding:0 8px}
+.m-item{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:6px 10px;border-radius:10px;color:rgba(255,255,255,.5);font-size:10px;font-weight:700;transition:color .15s;user-select:none}
+.m-item.on,.m-item:hover{color:#c4b5fd}
+.m-ico{font-size:19px;line-height:1}
+.m-fab{width:52px;height:52px;border-radius:50%;background:var(--g1);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;transform:translateY(-10px);border:3px solid #07091e;color:#fff;flex-shrink:0;transition:all .18s;font-weight:700}
+.m-fab:hover{opacity:.88;transform:translateY(-13px)}
+.m-fab:active{transform:translateY(-8px) scale(.95)}
+.page{display:none}
+.page.active{display:block}
+.about-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:32px}
+.about-card{background:var(--glass);border:1.5px solid var(--bd);border-radius:18px;padding:22px;text-align:center}
+.about-ico{font-size:32px;margin-bottom:10px}
+.about-title{font-size:14px;font-weight:800;color:#fff;margin-bottom:6px}
+.about-desc{font-size:12px;color:rgba(255,255,255,0.6);line-height:1.5}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.team-card{background:var(--glass);border:1.5px solid var(--bd);border-radius:18px;padding:20px;text-align:center}
+.team-av{width:56px;height:56px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff}
+.team-name{font-size:13px;font-weight:800;color:#fff;margin-bottom:2px}
+.team-role{font-size:11px;color:rgba(255,255,255,0.5)}
+.info-sec{background:var(--glass);border:1.5px solid var(--bd);border-radius:18px;padding:22px;margin-bottom:14px}
+.info-title{font-size:14px;font-weight:800;color:#fff;margin-bottom:10px}
+.info-txt{font-size:13px;color:rgba(255,255,255,0.7);line-height:1.7}
+/* Profile edit avatar ring */
+.prof-av-wrap{position:relative;width:90px;margin:0 auto 14px;cursor:pointer}
+.prof-av-wrap:hover .prof-av-edit-ring{opacity:1}
+.prof-av-edit-ring{position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;font-size:22px;opacity:0;transition:opacity .2s}
+/* Profile edit btn */
+.prof-edit-main-btn{display:flex;align-items:center;gap:6px;padding:9px 20px;background:var(--glass);border:1.5px solid var(--bd2);border-radius:11px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all .18s;margin:10px auto 0;width:max-content}
+.prof-edit-main-btn:hover{background:var(--glass2);border-color:rgba(99,102,241,.6)}
+/* Skill chips in edit modal */
+.skill-chip-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.skill-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:100px;font-size:12px;font-weight:600;background:rgba(99,102,241,.18);border:1.5px solid rgba(99,102,241,.35);color:#c4b5fd;cursor:default}
+.skill-chip-rm{background:none;border:none;color:rgba(255,255,255,0.5);cursor:pointer;font-size:13px;line-height:1;padding:0;margin-left:2px}
+.skill-chip-rm:hover{color:#f43f5e}
+.skill-add-row{display:flex;gap:8px;margin-top:10px}
+.skill-add-row .fi{flex:1}
+.skill-add-btn{padding:11px 16px;background:rgba(99,102,241,.25);border:1.5px solid rgba(99,102,241,.45);border-radius:11px;color:#c4b5fd;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;white-space:nowrap;transition:all .15s}
+.skill-add-btn:hover{background:rgba(99,102,241,.4)}
+/* Phone with country code */
+.phone-row{display:flex;gap:8px}
+.cc-select{flex:0 0 110px;background:#0e1030;border:1.5px solid rgba(255,255,255,0.18);border-radius:11px;padding:11px 8px;font-size:13px;color:#fff;font-family:'Inter',sans-serif;outline:none;cursor:pointer}
+.cc-select option{background:#1a1c3e}
+.phone-row .fi{flex:1}
+/* Hidden native file input + preview */
+/* Photo upload in edit */
+.photo-upload-area{display:flex;align-items:center;gap:16px;margin-bottom:4px}
+.photo-preview{width:64px;height:64px;border-radius:50%;background:var(--g1);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;flex-shrink:0;font-family:'Inter',sans-serif;overflow:hidden}
+.photo-preview img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.photo-upload-btns{display:flex;flex-direction:column;gap:8px}
+.photo-upload-btn{padding:8px 16px;background:rgba(255,255,255,0.09);border:1.5px solid rgba(255,255,255,0.25);border-radius:10px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.photo-upload-btn:hover{background:rgba(255,255,255,0.16)}
+.file-input-hidden{display:none}
+/* Chat reaction emoji */
+.emoji-picker-row{display:flex;gap:6px;padding:8px 12px;background:rgba(14,16,48,0.98);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.5);position:absolute;bottom:54px;left:60px;z-index:10}
+.emoji-opt{font-size:18px;cursor:pointer;transition:transform .1s;padding:2px}
+.emoji-opt:hover{transform:scale(1.3)}
+@media(max-width:820px){
+  .hero{grid-template-columns:1fr;min-height:auto;padding:40px 20px 32px;text-align:center}
+  .hero-vis{display:none}
+  .hero-ctas{justify-content:center}
+  .hero-stats{justify-content:center}
+  .hero-sub{margin:0 auto 28px}
+  .sw{padding:0 20px}
+  .sb{flex-direction:column;padding:16px}
+  .s-div{width:100%;height:1px;margin:4px 0}
+  .sf{padding:6px 0}
+  .s-btn{width:100%;margin-left:0;margin-top:6px}
+  .sec{padding:40px 20px}
+  .prem-banner{grid-template-columns:1fr;text-align:center;padding:32px 20px;margin:0 20px 20px}
+  .pb-feats{align-items:center}
+  .mob-nav{display:block}
+  body{padding-bottom:88px}
+  .prof-grid{grid-template-columns:1fr}
+  .chat-sb{display:none}
+  .fr{grid-template-columns:1fr}
+  .chat-wrap{height:480px}
+}
+@media(max-width:540px){.nav-links{display:none}.n-ghost{display:none}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-bg" id="modal-login">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-login')">✕</button>
+    <h3>Welcome back 👋</h3>
+    <p class="modal-sub">Log in to your Marlip account</p>
+    <div class="fg"><div class="fl">Email or Phone</div><input class="fi" id="login-email" type="text" placeholder="Enter email or phone number"/></div>
+    <div class="fg"><div class="fl">Password</div><input class="fi" id="login-password" type="password" placeholder="Enter your password"/></div>
+    <div class="flink" id="login-error" style="color:#f87171;display:none;margin-bottom:8px"></div>
+    <button class="fsub" id="login-btn" onclick="doLogin()">Log in →</button>
+    <div class="flink">Don't have an account? <span onclick="switchModal('modal-login','modal-signup')">Sign up free</span></div>
+    <div class="flink" style="margin-top:8px"><span onclick="switchModal('modal-login','modal-forgot')">Forgot password?</span></div>
+  </div>
+</div>
+
+<!-- SIGNUP MODAL -->
+<div class="modal-bg" id="modal-signup">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-signup')">✕</button>
+    <h3>Create your account ✨</h3>
+    <p class="modal-sub">Join 10K+ professionals on Marlip — 100% free</p>
+    <div class="fr">
+      <div class="fg"><div class="fl">First Name</div><input class="fi" id="signup-fname" type="text" placeholder="Rahul"/></div>
+      <div class="fg"><div class="fl">Last Name</div><input class="fi" id="signup-lname" type="text" placeholder="Kumar"/></div>
+    </div>
+    <div class="fg"><div class="fl">Email</div><input class="fi" id="signup-email" type="email" placeholder="rahul@email.com"/></div>
+    <div class="fg"><div class="fl">Phone</div>
+      <div class="phone-row">
+        <select class="cc-select cc-auto" id="signup-phone-cc"></select>
+        <input class="fi" id="signup-phone" type="tel" placeholder="9876543210"/>
+      </div>
+    </div>
+    <div class="fg"><div class="fl">I am a...</div>
+      <select class="fsel" id="signup-role"><option>Worker / Freelancer</option><option>Employer / Client</option><option>Both</option></select>
+    </div>
+    <div class="fg"><div class="fl">Password</div><input class="fi" id="signup-password" type="password" placeholder="Create a strong password"/></div>
+    <div class="flink" id="signup-error" style="color:#f87171;display:none;margin-bottom:8px"></div>
+    <button class="fsub" id="signup-btn" onclick="doSignup()">Create account — It's free →</button>
+    <div class="flink">Already have an account? <span onclick="switchModal('modal-signup','modal-login')">Log in</span></div>
+  </div>
+</div>
+
+<!-- FORGOT PASSWORD MODAL -->
+<div class="modal-bg" id="modal-forgot">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-forgot')">✕</button>
+    <h3>Reset password 🔑</h3>
+    <p class="modal-sub">Enter your email — we'll send a reset link instantly</p>
+    <div class="fg"><div class="fl">Email</div><input class="fi" id="forgot-email" type="email" placeholder="your@email.com"/></div>
+    <div class="flink" id="forgot-error" style="color:#f87171;display:none;margin-bottom:8px"></div>
+    <button class="fsub" onclick="doForgotPassword()">Send reset link →</button>
+    <div class="flink"><span onclick="switchModal('modal-forgot','modal-login')">← Back to login</span></div>
+  </div>
+</div>
+
+<!-- POST JOB MODAL -->
+<div class="modal-bg" id="modal-postjob">
+  <div class="modal" style="max-width:540px">
+    <button class="modal-close" onclick="closeModal('modal-postjob')">✕</button>
+    <h3>Post a new job 📢</h3>
+    <p class="modal-sub">Reach thousands of verified professionals instantly — free</p>
+    <div class="pj-steps">
+      <div class="pjs on" id="pjs1">1. Details</div>
+      <div class="pjs" id="pjs2">2. Requirements</div>
+    </div>
+    <div id="pj-s1">
+      <div class="fg"><div class="fl">Job Title</div><input class="fi" id="pj-title" type="text" placeholder="e.g. Chef, React Developer, Delivery Driver, Maid…" oninput="autoDetectJobCat()"/></div>
+      <div class="fg"><div class="fl">Auto-detected category</div><div class="sf-val" id="pj-cat" style="padding:11px 14px;background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.18);border-radius:11px;font-size:14px;color:#c4b5fd">Type a job title above…</div></div>
+      <div class="fr">
+        <div class="fg"><div class="fl">Min Salary (₹/mo)</div><input class="fi" type="number" placeholder="15000"/></div>
+        <div class="fg"><div class="fl">Max Salary (₹/mo)</div><input class="fi" type="number" placeholder="35000"/></div>
+      </div>
+      <div class="fr">
+        <div class="fg"><div class="fl">Job Type</div><select class="fsel"><option>Full-time</option><option>Part-time</option><option>Contract</option><option>Internship</option><option>Freelance</option></select></div>
+        <div class="fg"><div class="fl">Work Mode</div><select class="fsel"><option>On-site</option><option>Remote</option><option>Hybrid</option><option>Flexible</option></select></div>
+      </div>
+      <div class="fg"><div class="fl">City / Location</div><input class="fi" type="text" placeholder="e.g. Mumbai, Delhi, Bangalore…"/></div>
+      <button class="fsub" onclick="nextPJ()">Next: Requirements →</button>
+    </div>
+    <div id="pj-s2" style="display:none">
+      <div class="fg"><div class="fl">Job Description</div><textarea class="fta" placeholder="Describe the role, responsibilities and day-to-day tasks…" style="min-height:110px"></textarea></div>
+      <div class="fg"><div class="fl">Required Skills (comma separated)</div><input class="fi" type="text" placeholder="e.g. React, Figma, Cooking, Driving, Tally…"/></div>
+      <div class="fr">
+        <div class="fg"><div class="fl">Experience</div><select class="fsel"><option>Fresher / No experience</option><option>1–2 years</option><option>3–5 years</option><option>5+ years</option></select></div>
+        <div class="fg"><div class="fl">Openings</div><input class="fi" type="number" placeholder="1"/></div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="fsub" style="background:rgba(255,255,255,0.09);border:1.5px solid rgba(255,255,255,0.25);flex:0.4" onclick="prevPJ()">← Back</button>
+        <button class="fsub" onclick="submitJob()">🚀 Post job — Free</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APPLY MODAL -->
+<div class="modal-bg" id="modal-apply">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-apply')">✕</button>
+    <h3>Apply for this job 📝</h3>
+    <p class="modal-sub" id="apply-job-name">Senior UI/UX Designer — Nexus Corp</p>
+    <div class="fg"><div class="fl">Cover Letter (optional)</div><textarea class="fta" placeholder="Why are you the perfect fit for this role?"></textarea></div>
+    <div class="fr">
+      <div class="fg"><div class="fl">Expected Salary (₹/mo)</div><input class="fi" type="number" placeholder="80000"/></div>
+      <div class="fg"><div class="fl">Availability</div><select class="fsel"><option>Immediately</option><option>Within 1 week</option><option>Within 2 weeks</option><option>Within 1 month</option></select></div>
+    </div>
+    <div class="fg"><div class="fl">Upload Resume (optional)</div><input class="fi" type="file" style="padding:8px 14px;cursor:pointer"/></div>
+    <button class="fsub" onclick="submitApplication()">Submit application →</button>
+  </div>
+</div>
+
+<!-- CONTACT WORKER MODAL -->
+<div class="modal-bg" id="modal-contact">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-contact')">✕</button>
+    <h3>Send a message 💬</h3>
+    <p class="modal-sub" id="contact-name">Rahul Kumar — Full-Stack Developer</p>
+    <div class="fg"><div class="fl">Message</div><textarea class="fta" id="contact-msg" placeholder="Hi! I saw your profile and would love to discuss a project with you…"></textarea></div>
+    <div class="fr">
+      <div class="fg"><div class="fl">Budget (₹)</div><input class="fi" type="text" placeholder="₹50,000 – ₹1,00,000"/></div>
+      <div class="fg"><div class="fl">Timeline</div><select class="fsel"><option>ASAP</option><option>Within 1 week</option><option>Within 1 month</option><option>Flexible</option></select></div>
+    </div>
+    <button class="fsub" onclick="sendContact()">Send message →</button>
+  </div>
+</div>
+
+<!-- JOB DETAIL MODAL -->
+<div class="modal-bg" id="modal-jd">
+  <div class="modal" style="max-width:520px">
+    <button class="modal-close" onclick="closeModal('modal-jd')">✕</button>
+    <h3 id="jd-title">Senior UI/UX Designer</h3>
+    <p class="modal-sub" id="jd-co">Nexus Corp · Technology</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0">
+      <div style="background:rgba(255,255,255,0.06);border-radius:12px;padding:12px;text-align:center"><span style="font-size:16px;font-weight:800;color:#fff;display:block" id="jd-sal">₹80K–1.2L</span><span style="font-size:10px;color:rgba(255,255,255,0.5);margin-top:2px;display:block">Salary/Month</span></div>
+      <div style="background:rgba(255,255,255,0.06);border-radius:12px;padding:12px;text-align:center"><span style="font-size:16px;font-weight:800;color:#fff;display:block" id="jd-loc">Remote</span><span style="font-size:10px;color:rgba(255,255,255,0.5);margin-top:2px;display:block">Location</span></div>
+      <div style="background:rgba(255,255,255,0.06);border-radius:12px;padding:12px;text-align:center"><span style="font-size:16px;font-weight:800;color:#fff;display:block" id="jd-type">Full-time</span><span style="font-size:10px;color:rgba(255,255,255,0.5);margin-top:2px;display:block">Job Type</span></div>
+      <div style="background:rgba(255,255,255,0.06);border-radius:12px;padding:12px;text-align:center"><span style="font-size:16px;font-weight:800;color:#fff;display:block">Immediate</span><span style="font-size:10px;color:rgba(255,255,255,0.5);margin-top:2px;display:block">Joining</span></div>
+    </div>
+    <div style="margin-bottom:16px"><div class="fl" style="margin-bottom:8px;font-size:12px;font-weight:700;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:.5px">About the Role</div><p style="font-size:13px;color:rgba(255,255,255,0.7);line-height:1.65">We are looking for a talented professional to join our growing team. You will work on exciting projects with competitive compensation and real career growth opportunities.</p></div>
+    <div style="margin-bottom:20px"><div class="fl" style="margin-bottom:8px;font-size:12px;font-weight:700;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:.5px">Required Skills</div><div class="skill-tags" id="jd-skills"><span class="stag">Figma</span><span class="stag">UI Design</span><span class="stag">UX Research</span></div></div>
+    <button class="fsub" onclick="openApplyFromJD()">Apply for this job →</button>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS PANEL -->
+<div class="notif-panel" id="notif-panel">
+  <div class="np-hd"><span class="np-title">Notifications</span><span class="np-mark" onclick="markAllRead()">Mark all read</span></div>
+  <div class="np-list">
+    <div class="ni unread"><div class="ni-ico" style="background:rgba(99,102,241,.2)">📝</div><div><div class="ni-msg">Nexus Corp shortlisted your application for UI/UX Designer!</div><div class="ni-time">2 minutes ago</div></div></div>
+    <div class="ni unread"><div class="ni-ico" style="background:rgba(16,185,129,.2)">✅</div><div><div class="ni-msg">Priya Sharma accepted your hire offer! 🎉</div><div class="ni-time">1 hour ago</div></div></div>
+    <div class="ni unread"><div class="ni-ico" style="background:rgba(245,158,11,.2)">💬</div><div><div class="ni-msg">New message from VentureStack about React Developer role</div><div class="ni-time">3 hours ago</div></div></div>
+    <div class="ni"><div class="ni-ico" style="background:rgba(168,85,247,.2)">🚀</div><div><div class="ni-msg">12 new jobs match your profile — check them out!</div><div class="ni-time">Yesterday</div></div></div>
+    <div class="ni"><div class="ni-ico" style="background:rgba(236,72,153,.2)">⭐</div><div><div class="ni-msg">Arjun Mehta left you a 5-star review</div><div class="ni-time">2 days ago</div></div></div>
+  </div>
+</div>
+
+<!-- PROFILE DROPDOWN MENU -->
+<div class="pm" id="pm">
+  <div class="pm-hd"><div class="pm-av">RK</div><div><div class="pm-name">Rahul Kumar</div><div class="pm-plan">👑 Pro Member</div></div></div>
+  <div class="pmi" onclick="showPage('profile');closePM()">👤 My Profile</div>
+  <div class="pmi" onclick="showPage('tracker');closePM()">📊 My Applications</div>
+  <div class="pmi" onclick="showPage('chat');closePM()">💬 Messages</div>
+  <div class="pmi" onclick="showPage('home');setTimeout(function(){goTo('pricing-sec')},100);closePM()">👑 Upgrade Plan</div>
+  <div class="pmi" onclick="showPage('about');closePM()">ℹ️ About Marlip</div>
+  <div class="pmi danger" onclick="doLogout()">🚪 Log out</div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo" onclick="showPage('home')"><div class="logo-mark">M</div><span class="logo-text">Marlip</span></div>
+  <div class="nav-links">
+    <a onclick="showPage('home');setTimeout(function(){goTo('jobs-sec')},80)">Find Work</a>
+    <a onclick="showPage('home');setTimeout(function(){goTo('workers-sec')},80)">Hire Talent</a>
+    <a onclick="showPage('home');setTimeout(function(){goTo('pricing-sec')},80)">Pricing</a>
+    <a onclick="showPage('enterprise')">Enterprise</a>
+    <a onclick="showPage('about')">About</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-bell" id="nav-bell" onclick="toggleNotif()">🔔<div class="bell-dot" id="bell-dot"></div></div>
+    <button class="n-btn n-ghost" id="btn-login" onclick="openModal('modal-login')">Log in</button>
+    <button class="n-btn n-pri" id="btn-signup" onclick="openModal('modal-signup')">Get started</button>
+    <div class="nav-av" id="nav-av" style="display:none" onclick="togglePM()">RK</div>
+  </div>
+</nav>
+
+<!-- ═══════════════ HOME PAGE ═══════════════ -->
+<div class="page active" id="page-home">
+<div class="hero">
+  <div>
+    <div class="trust-badge"><span class="trust-dot"></span>Trusted by 10K+ professionals worldwide</div>
+    <h1>Every job.<br><em>Every industry.</em><br>One platform.</h1>
+    <p class="hero-sub">Marlip covers every type of job in the world — from street shops to global corporations. Type anything and our smart engine auto-detects the category instantly.</p>
+    <div class="hero-ctas">
+      <button class="btn-pri" onclick="showPage('home');setTimeout(function(){goTo('jobs-sec')},80)">Browse jobs →</button>
+      <button class="btn-out" onclick="openModal('modal-postjob')">Post a job</button>
+    </div>
+    <div class="hero-stats">
+      <div><span class="stat-num" id="c1">0K+</span><span class="stat-lbl">Active jobs</span></div>
+      <div><span class="stat-num" id="c2">0K+</span><span class="stat-lbl">Professionals</span></div>
+      <div><span class="stat-num" id="c3">0%</span><span class="stat-lbl">Satisfaction rate</span></div>
+    </div>
+  </div>
+  <div class="hero-vis">
+    <div class="hero-box">
+      <svg style="width:260px;height:260px;position:relative;z-index:1" viewBox="0 0 260 260" fill="none" aria-hidden="true">
+        <circle cx="130" cy="130" r="100" fill="rgba(99,102,241,0.08)"/>
+        <circle cx="130" cy="130" r="115" stroke="rgba(99,102,241,0.12)" stroke-width="0.8"/>
+        <rect x="55" y="215" width="150" height="10" rx="5" fill="rgba(255,255,255,0.12)"/>
+        <rect x="62" y="135" width="136" height="82" rx="9" fill="rgba(12,14,40,0.92)" stroke="rgba(99,102,241,0.5)" stroke-width="1.2"/>
+        <rect x="72" y="144" width="116" height="63" rx="5" fill="#0a0c22"/>
+        <rect x="82" y="152" width="55" height="5" rx="2.5" fill="rgba(99,102,241,0.7)"/>
+        <rect x="82" y="163" width="86" height="3.5" rx="1.75" fill="rgba(255,255,255,0.18)"/>
+        <rect x="82" y="172" width="64" height="3.5" rx="1.75" fill="rgba(255,255,255,0.12)"/>
+        <rect x="82" y="181" width="45" height="3.5" rx="1.75" fill="rgba(255,255,255,0.08)"/>
+        <ellipse cx="130" cy="112" rx="28" ry="32" fill="rgba(99,102,241,0.25)" stroke="rgba(99,102,241,0.4)" stroke-width="1"/>
+        <circle cx="130" cy="70" r="24" fill="rgba(245,158,11,0.65)" stroke="rgba(245,158,11,0.8)" stroke-width="1.2"/>
+        <circle cx="123" cy="67" r="2.5" fill="rgba(12,14,40,0.85)"/><circle cx="137" cy="67" r="2.5" fill="rgba(12,14,40,0.85)"/>
+        <path d="M124 77 Q130 83 136 77" stroke="rgba(12,14,40,0.85)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <path d="M102 106 Q86 122 81 138" stroke="rgba(99,102,241,0.42)" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path d="M158 106 Q174 122 179 138" stroke="rgba(99,102,241,0.42)" stroke-width="7" stroke-linecap="round" fill="none"/>
+      </svg>
+      <div class="flt-card" onclick="toast('🔔 Chai Shop Staff needed in Delhi! ₹12K/mo')"><div class="flt-lbl">🔔 New alert</div><div class="flt-name">Chai Shop Staff</div><div class="flt-sub">Delhi · ₹12K/mo</div><span class="fpill fpi">Food & Bev</span></div>
+      <div class="flt-card" onclick="toast('✅ Wiring Contract completed — 5-star rating!')"><div class="flt-lbl">✅ Completed</div><div class="flt-name">Wiring Contract</div><div style="color:#fbbf24;font-size:12px">★★★★★</div><div class="flt-sub" style="margin-top:2px">100% satisfaction</div></div>
+      <div class="flt-card" onclick="toast('🏆 Rohan Verma — Top Rated AC Repair Expert')"><div class="flt-lbl">🏆 Top rated</div><div class="flt-name">Rohan Verma</div><div class="flt-sub">AC Repair Expert</div><div style="display:flex;gap:4px;margin-top:5px"><span class="fpill fpi">⭐ Top</span><span class="fpill fpg">✓ Verified</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SMART SEARCH -->
+<div class="sw">
+  <div class="sb">
+    <div class="sf"><div class="sf-lbl">🤖 Smart Search — type any job</div><input class="sf-inp" id="kw" type="text" placeholder="driver, doctor, plumber, chef, teacher, electrician…" oninput="smartDetect()"/></div>
+    <div class="s-div"></div>
+    <div class="sf" style="max-width:170px"><div class="sf-lbl">Auto-detected category</div><div class="sf-val" id="cat-disp">All categories</div></div>
+    <div class="s-div"></div>
+    <div class="sf" style="max-width:145px"><div class="sf-lbl">Location</div>
+      <select class="sf-sel" id="loc-sel" onchange="filterJobs()">
+        <option value="">Anywhere</option><option value="remote">Remote only</option><option value="onsite">On-site only</option>
+      </select>
+    </div>
+    <button class="s-btn" onclick="runSearch()">Search →</button>
+  </div>
+  <div class="ai-bar" id="ai-bar"><span class="ai-hint">Start typing any job — AI auto-detects the category instantly</span></div>
+  <div class="s-count" id="s-count"></div>
+</div>
+
+<!-- CATEGORIES -->
+<section class="sec">
+  <div class="sec-hd"><div class="sec-tag">All Industries</div><h2>Every job in the world</h2><p class="sec-sub">From street shops to global enterprises — every industry, every role, auto-categorised instantly</p></div>
+  <div class="cat-grid">
+    <div class="cat-card" data-cat="food" onclick="pickCat(this,'food','Food & Beverage')"><div class="cat-ico" style="background:rgba(245,158,11,.2)">🍽️</div><div class="cat-title">Food & Beverage</div><div class="cat-sub">Hotels, Restaurants, Dhabas, Cafes</div></div>
+    <div class="cat-card" data-cat="tech" onclick="pickCat(this,'tech','Technology')"><div class="cat-ico" style="background:rgba(99,102,241,.2)">💻</div><div class="cat-title">Technology</div><div class="cat-sub">IT, Software, Apps, Data</div></div>
+    <div class="cat-card" data-cat="health" onclick="pickCat(this,'health','Healthcare')"><div class="cat-ico" style="background:rgba(236,72,153,.2)">🏥</div><div class="cat-title">Healthcare</div><div class="cat-sub">Doctors, Nurses, Clinics, Labs</div></div>
+    <div class="cat-card" data-cat="retail" onclick="pickCat(this,'retail','Retail & Shops')"><div class="cat-ico" style="background:rgba(16,185,129,.2)">🏪</div><div class="cat-title">Retail & Shops</div><div class="cat-sub">Stores, Dukaane, Showrooms</div></div>
+    <div class="cat-card" data-cat="trade" onclick="pickCat(this,'trade','Trades & Skilled')"><div class="cat-ico" style="background:rgba(59,130,246,.2)">🔧</div><div class="cat-title">Trades & Skilled</div><div class="cat-sub">Electrician, Plumber, Carpenter</div></div>
+    <div class="cat-card" data-cat="edu" onclick="pickCat(this,'edu','Education')"><div class="cat-ico" style="background:rgba(168,85,247,.2)">📚</div><div class="cat-title">Education</div><div class="cat-sub">Teachers, Tutors, Schools</div></div>
+    <div class="cat-card" data-cat="transport" onclick="pickCat(this,'transport','Transport & Delivery')"><div class="cat-ico" style="background:rgba(245,158,11,.2)">🚗</div><div class="cat-title">Transport & Delivery</div><div class="cat-sub">Drivers, Delivery, Logistics</div></div>
+    <div class="cat-card" data-cat="beauty" onclick="pickCat(this,'beauty','Beauty & Wellness')"><div class="cat-ico" style="background:rgba(236,72,153,.2)">💇</div><div class="cat-title">Beauty & Wellness</div><div class="cat-sub">Salons, Spa, Parlours</div></div>
+    <div class="cat-card" data-cat="construct" onclick="pickCat(this,'construct','Construction')"><div class="cat-ico" style="background:rgba(245,158,11,.2)">🏗️</div><div class="cat-title">Construction</div><div class="cat-sub">Builders, Masons, Architects</div></div>
+    <div class="cat-card" data-cat="finance" onclick="pickCat(this,'finance','Finance & Banking')"><div class="cat-ico" style="background:rgba(16,185,129,.2)">🏦</div><div class="cat-title">Finance & Banking</div><div class="cat-sub">Accountants, CA, Banks</div></div>
+    <div class="cat-card" data-cat="media" onclick="pickCat(this,'media','Media & Creative')"><div class="cat-ico" style="background:rgba(99,102,241,.2)">🎨</div><div class="cat-title">Media & Creative</div><div class="cat-sub">Design, Video, Photography</div></div>
+    <div class="cat-card" data-cat="domestic" onclick="pickCat(this,'domestic','Domestic Help')"><div class="cat-ico" style="background:rgba(244,63,94,.2)">🏠</div><div class="cat-title">Domestic Help</div><div class="cat-sub">Cook, Maid, Nanny, Security</div></div>
+  </div>
+</section>
+
+<!-- FEATURED JOBS -->
+<section class="sec sec-alt" id="jobs-sec">
+  <div class="sec-hd"><div class="sec-tag">Opportunities</div><h2>Featured jobs</h2><p class="sec-sub">Jobs from every industry — shops, hospitals, offices, factories, homes and more</p></div>
+  <div class="jg" id="jobs-grid">
+    <div class="jc" data-cat="tech" data-loc="remote" data-kw="react developer software ui ux design frontend backend fullstack coding programmer website app" onclick="openJD('Senior UI/UX Designer','Nexus Corp','₹80K–1.2L/mo','Remote','Full-time','Technology')"><div class="jc-top"><div class="jc-logo" style="background:linear-gradient(135deg,#6366f1,#a855f7)">N</div><div class="jc-info"><div class="jc-title">Senior UI/UX Designer</div><div class="jc-co">Nexus Corp</div></div><div class="jc-feat">⭐ Featured</div></div><div class="tag-row"><span class="tg tg-r">🌐 Remote</span><span class="tg tg-f">Full-time</span></div><div class="jc-bot"><span class="salary">₹80K–1.2L/mo</span><button class="apply-btn" onclick="openApply('Senior UI/UX Designer — Nexus Corp',event)">Apply now</button></div></div>
+    <div class="jc" data-cat="food" data-loc="onsite" data-kw="chef cook hotel restaurant kitchen food dhaba cafe waiter baker caterer canteen mess tiffin halwai" onclick="openJD('Head Chef','Taj Continental Hotel','₹45K–70K/mo','On-site','Full-time','Food & Beverage')"><div class="jc-top"><div class="jc-logo" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">TC</div><div class="jc-info"><div class="jc-title">Head Chef</div><div class="jc-co">Taj Continental Hotel</div></div><div class="jc-feat">⭐ Featured</div></div><div class="tag-row"><span class="tg tg-o">🏢 On-site</span><span class="tg tg-f">Full-time</span></div><div class="jc-bot"><span class="salary">₹45K–70K/mo</span><button class="apply-btn" onclick="openApply('Head Chef — Taj Continental Hotel',event)">Apply now</button></div></div>
+    <div class="jc" data-cat="health" data-loc="onsite" data-kw="doctor nurse hospital clinic medical health pharmacy dentist surgeon therapist compounder pathology ayurveda" onclick="openJD('Staff Nurse (ICU)','Apollo Hospital','₹35K–55K/mo','On-site','Full-time','Healthcare')"><div class="jc-top"><div class="jc-logo" style="background:linear-gradient(135deg,#ec4899,#f43f5e)">AH</div><div class="jc-info"><div class="jc-title">Staff Nurse (ICU)</div><div class="jc-co">Apollo Hospital</div></div><div class="jc-feat">⭐ Featured</div></div><div class="tag-row"><span class="tg tg-o">🏢 On-site</span><span class="tg tg-f">Full-time</span></div><div class="jc-bot"><span class="salary">₹35K–55K/mo</span><button class="apply-btn" onclick="openApply('Staff Nurse — Apollo Hospital',event)">Apply now</button></div></div>
+    <div class="jc" data-cat="transport" data-loc="onsite" data-kw="driver delivery logistics car bike transport courier cab auto truck dispatch shipping fleet" onclick="openJD('Delivery Partner','Zomato / Swiggy','₹18K–35K/mo','Flexible','Part-time','Transport & Delivery')"><div class="jc-top"><div class="jc-logo" style="background:linear-gradient(135deg,#10b981,#0d9488)">ZM</div><div class="jc-info"><div class="jc-title">Delivery Partner</div><div class="jc-co">Zomato / Swiggy</div></div><div class="jc-feat">⭐ Featured</div></div><div class="tag-row"><span class="tg tg-r">🌐 Flexible</span><span class="tg tg-c">Part-time</span></div><div class="jc-bot"><span class="salary">₹18K–35K/mo</span><button class="apply-btn" onclick="openApply('Delivery Partner — Zomato/Swiggy',event)">Apply now</button></div></div>
+    <div class="jc" data-cat="trade" data-loc="onsite" data-kw="electrician plumber carpenter repair wiring mechanic technician maintenance handyman welder fitter hvac" onclick="openJD('Senior Electrician','Urban Company','₹25K–48K/mo','On-site','Contract','Trades & Skilled')"><div class="jc-top"><div class="jc-logo" style="background:linear-gradient(135deg,#3b82f6,#6366f1)">UR</div><div class="jc-info"><div class="jc-title">Senior Electrician</div><div class="jc-co">Urban Company</div></div><div class="jc-feat">⭐ Featured</div></div><div class="tag-row"><span class="tg tg-o">🏢 On-site</span><span class="tg tg-c">Contract</span></div><div class="jc-bot"><span class="salary">₹25K–48K/mo</span><button class="apply-btn" onclick="openApply('Senior Electrician — Urban Company',event)">Apply now</button></div></div>
+    <div class="jc" data-cat="edu" data-loc="remote" data-kw="teacher tutor professor school college education coaching trainer instructor faculty lecturer academic teaching" onclick="openJD('Online Maths Tutor','BYJU\'S / Unacademy','₹20K–40K/mo','Remote','Part-time','Education')"><div class="jc-top"><div class="jc-logo" style="background:linear-gradient(135deg,#a855f7,#ec4899)">BY</div><div class="jc-info"><div class="jc-title">Online Maths Tutor</div><div class="jc-co">BYJU'S / Unacademy</div></div><div class="jc-feat">⭐ Featured</div></div><div class="tag-row"><span class="tg tg-r">🌐 Remote</span><span class="tg tg-c">Part-time</span></div><div class="jc-bot"><span class="salary">₹20K–40K/mo</span><button class="apply-btn" onclick="openApply('Online Maths Tutor — BYJU\'S',event)">Apply now</button></div></div>
+    <div class="jc" data-cat="retail" data-loc="onsite" data-kw="shop store sales cashier retail dukan showroom supermarket kirana salesman mall merchandise" onclick="openJD('Sales Executive','D-Mart / Big Bazaar','₹15K–25K/mo','On-site','Full-time','Retail & Shops')"><div class="jc-top"><div class="jc-logo" style="background:linear-gradient(135deg,#f59e0b,#10b981)">DM</div><div class="jc-info"><div class="jc-title">Sales Executive</div><div class="jc-co">D-Mart / Big Bazaar</div></div></div><div class="tag-row"><span class="tg tg-o">🏢 On-site</span><span class="tg tg-f">Full-time</span></div><div class="jc-bot"><span class="salary">₹15K–25K/mo</span><button class="apply-btn" onclick="openApply('Sales Executive — D-Mart',event)">Apply now</button></div></div>
+    <div class="jc" data-cat="domestic" data-loc="onsite" data-kw="cook maid servant nanny babysitter security guard domestic home helper cleaner peon ayah watchman housekeeper caretaker dhobi sweeper" onclick="openJD('Home Cook (Live-in)','Private Family, Delhi','₹12K–20K/mo','Live-in','Full-time','Domestic Help')"><div class="jc-top"><div class="jc-logo" style="background:linear-gradient(135deg,#f43f5e,#a855f7)">HH</div><div class="jc-info"><div class="jc-title">Home Cook (Live-in)</div><div class="jc-co">Private Family, Delhi</div></div></div><div class="tag-row"><span class="tg tg-o">🏠 On-site</span><span class="tg tg-p">Live-in</span></div><div class="jc-bot"><span class="salary">₹12K–20K/mo</span><button class="apply-btn" onclick="openApply('Home Cook — Private Family',event)">Apply now</button></div></div>
+  </div>
+  <div class="no-jm" id="no-jobs">No jobs found. <span onclick="clearSearch()">Clear search</span></div>
+  <div class="va-wrap"><button class="va-btn" onclick="toast('✅ Showing all 10,000+ jobs across every category!')">View all jobs →</button></div>
+</section>
+
+<!-- WORKERS -->
+<section class="sec" id="workers-sec">
+  <div class="sec-hd"><div class="sec-tag">Talent</div><h2>Featured workers</h2><p class="sec-sub">Verified professionals from every field — ready to start immediately</p></div>
+  <div class="wk-grid">
+    <div class="wk"><div class="wk-av" style="background:linear-gradient(135deg,#6366f1,#a855f7)">RK<div class="wk-dot"></div></div><div class="wk-name">Rahul Kumar</div><div class="wk-role">Full-Stack Developer</div><div class="wk-stars">★★★★★ <span class="wk-rev">(128)</span></div><div class="wk-bd"><span class="bdg-v">✓ Verified</span><span class="bdg-t">🏆 Top</span></div><div class="wk-rate">₹2,500/hr</div><button class="hire-btn" onclick="openContact('Rahul Kumar — Full-Stack Developer',event)">Contact & Hire</button></div>
+    <div class="wk"><div class="wk-av" style="background:linear-gradient(135deg,#ec4899,#f43f5e)">PS<div class="wk-dot"></div></div><div class="wk-name">Priya Sharma</div><div class="wk-role">UI/UX Designer</div><div class="wk-stars">★★★★★ <span class="wk-rev">(96)</span></div><div class="wk-bd"><span class="bdg-v">✓ Verified</span><span class="bdg-t">🏆 Top</span></div><div class="wk-rate">₹3,000/hr</div><button class="hire-btn" onclick="openContact('Priya Sharma — UI/UX Designer',event)">Contact & Hire</button></div>
+    <div class="wk"><div class="wk-av" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">MR</div><div class="wk-name">Mohammad Rafi</div><div class="wk-role">Master Chef</div><div class="wk-stars">★★★★★ <span class="wk-rev">(84)</span></div><div class="wk-bd"><span class="bdg-v">✓ Verified</span><span class="bdg-t">🏆 Top</span></div><div class="wk-rate">₹800/hr</div><button class="hire-btn" onclick="openContact('Mohammad Rafi — Master Chef',event)">Contact & Hire</button></div>
+    <div class="wk"><div class="wk-av" style="background:linear-gradient(135deg,#10b981,#0d9488)">SP<div class="wk-dot"></div></div><div class="wk-name">Sunita Patel</div><div class="wk-role">Registered Nurse</div><div class="wk-stars">★★★★★ <span class="wk-rev">(61)</span></div><div class="wk-bd"><span class="bdg-v">✓ Verified</span></div><div class="wk-rate">₹600/hr</div><button class="hire-btn" onclick="openContact('Sunita Patel — Registered Nurse',event)">Contact & Hire</button></div>
+    <div class="wk"><div class="wk-av" style="background:linear-gradient(135deg,#3b82f6,#6366f1)">AK<div class="wk-dot"></div></div><div class="wk-name">Ajay Kumar</div><div class="wk-role">Master Electrician</div><div class="wk-stars">★★★★☆ <span class="wk-rev">(77)</span></div><div class="wk-bd"><span class="bdg-v">✓ Verified</span></div><div class="wk-rate">₹400/hr</div><button class="hire-btn" onclick="openContact('Ajay Kumar — Master Electrician',event)">Contact & Hire</button></div>
+    <div class="wk"><div class="wk-av" style="background:linear-gradient(135deg,#a855f7,#ec4899)">NS<div class="wk-dot"></div></div><div class="wk-name">Neha Singh</div><div class="wk-role">Content Strategist</div><div class="wk-stars">★★★★★ <span class="wk-rev">(53)</span></div><div class="wk-bd"><span class="bdg-v">✓ Verified</span><span class="bdg-t">🏆 Top</span></div><div class="wk-rate">₹2,200/hr</div><button class="hire-btn" onclick="openContact('Neha Singh — Content Strategist',event)">Contact & Hire</button></div>
+  </div>
+  <div class="va-wrap"><button class="va-btn" onclick="toast('✅ Loading 25,000+ verified workers…')">View all workers →</button></div>
+</section>
+
+<!-- FLOW -->
+<section class="sec sec-alt">
+  <div class="sec-hd"><div class="sec-tag">Process</div><h2>How Marlip works</h2><p class="sec-sub">Click any step to learn more about the hiring journey</p></div>
+  <div class="flow-row">
+    <div class="flow-step on" onclick="setFlow(this,0)"><div class="flow-circle">📢</div><div class="flow-lbl">Post Job</div></div><div class="flow-arr">›</div>
+    <div class="flow-step" onclick="setFlow(this,1)"><div class="flow-circle">📝</div><div class="flow-lbl">Apply</div></div><div class="flow-arr">›</div>
+    <div class="flow-step" onclick="setFlow(this,2)"><div class="flow-circle">⭐</div><div class="flow-lbl">Shortlist</div></div><div class="flow-arr">›</div>
+    <div class="flow-step" onclick="setFlow(this,3)"><div class="flow-circle">💬</div><div class="flow-lbl">Chat</div></div><div class="flow-arr">›</div>
+    <div class="flow-step" onclick="setFlow(this,4)"><div class="flow-circle">🤝</div><div class="flow-lbl">Hire</div></div><div class="flow-arr">›</div>
+    <div class="flow-step" onclick="setFlow(this,5)"><div class="flow-circle">⚡</div><div class="flow-lbl">In Progress</div></div><div class="flow-arr">›</div>
+    <div class="flow-step" onclick="setFlow(this,6)"><div class="flow-circle">✅</div><div class="flow-lbl">Done</div></div><div class="flow-arr">›</div>
+    <div class="flow-step" onclick="setFlow(this,7)"><div class="flow-circle">🌟</div><div class="flow-lbl">Review</div></div>
+  </div>
+  <div class="flow-info" id="flow-info">📢 Client posts any job — any industry — with title, salary, location and skills. Goes live instantly for all workers to see.</div>
+</section>
+
+<!-- PREMIUM BANNER -->
+<div class="prem-banner">
+  <div class="pb-inner">
+    <span class="pb-crown">👑</span>
+    <div class="pb-title">Upgrade to <span>Premium</span></div>
+    <p class="pb-sub">Get more visibility, priority support, and exclusive features. Workers keep 100% of earnings — always.</p>
+    <button class="pb-btn" onclick="showPage('home');setTimeout(function(){goTo('pricing-sec')},100)">Explore plans →</button>
+  </div>
+  <div class="pb-feats">
+    <div class="pb-feat"><div class="pb-fi">🚀</div>Boosted visibility</div>
+    <div class="pb-feat"><div class="pb-fi">⚡</div>Priority in search</div>
+    <div class="pb-feat"><div class="pb-fi">🎯</div>Featured badge</div>
+    <div class="pb-feat"><div class="pb-fi">💬</div>Priority support</div>
+    <div class="pb-feat"><div class="pb-fi">📊</div>Analytics</div>
+    <div class="pb-feat"><div class="pb-fi">0%</div>Zero commission</div>
+  </div>
+</div>
+
+<!-- PRICING -->
+<section class="sec" id="pricing-sec">
+  <div class="sec-hd"><div class="sec-tag">Plans</div><h2>Simple, transparent pricing</h2><p class="sec-sub">Workers keep 100% of earnings. No commissions. Subscriptions only.</p></div>
+  <div class="pgrid">
+    <div class="plan"><div class="plan-name">Free</div><div class="plan-price">₹0<sub>/mo</sub></div><div class="plan-per">Forever free</div><ul class="plan-feats"><li><div class="chk">✓</div>Create profile</li><li><div class="chk">✓</div>Browse all jobs</li><li><div class="chk">✓</div>5 applications/month</li><li><div class="chk">✓</div>Basic messaging</li><li><div class="chk">✓</div>0% commission</li></ul><button class="plan-btn p-out" onclick="selPlan(this,'Free Plan')">Get started free</button></div>
+    <div class="plan hot"><div class="pop-badge">⭐ Most popular</div><div class="plan-name">Pro</div><div class="plan-price"><sup>$</sup>9<sub>.99/mo</sub></div><div class="plan-per">Billed monthly</div><ul class="plan-feats"><li><div class="chk">✓</div>Unlimited applications</li><li><div class="chk">✓</div>Profile boost included</li><li><div class="chk">✓</div>Priority search listing</li><li><div class="chk">✓</div>Advanced analytics</li><li><div class="chk">✓</div>Portfolio showcase</li><li><div class="chk">✓</div>Priority support</li><li><div class="chk">✓</div>0% commission always</li></ul><button class="plan-btn p-grad" onclick="selPlan(this,'Pro — $9.99/mo')">Upgrade to Pro →</button></div>
+    <div class="plan"><div class="plan-name">Premium</div><div class="plan-price"><sup>$</sup>19<sub>.99/mo</sub></div><div class="plan-per">Billed monthly</div><ul class="plan-feats"><li><div class="chk">✓</div>Everything in Pro</li><li><div class="chk">✓</div>Featured worker badge</li><li><div class="chk">✓</div>Top of search results</li><li><div class="chk">✓</div>Verified badge</li><li><div class="chk">✓</div>Account manager</li><li><div class="chk">✓</div>Custom profile URL</li><li><div class="chk">✓</div>Early feature access</li></ul><button class="plan-btn p-out" onclick="selPlan(this,'Premium — $19.99/mo')">Go Premium</button></div>
+  </div>
+  <div class="sec-hd" style="margin-top:40px;margin-bottom:20px"><div class="sec-tag">Boosts</div><h2 style="font-size:1.8rem">Visibility add-ons</h2><p class="sec-sub">One-time power-ups to supercharge your profile</p></div>
+  <div class="bgrid">
+    <div class="bcard"><div class="bico">🚀</div><div class="bnm">Boost Profile</div><div class="bds">Top of search results for 7 days</div><div class="bpr">$4.99 / 7 days</div><button class="bbt" onclick="addBoost(this,'Boost Profile — $4.99')">Add boost</button></div>
+    <div class="bcard"><div class="bico">⭐</div><div class="bnm">Featured Worker</div><div class="bds">Homepage spotlight for 30 days</div><div class="bpr">$14.99 / 30 days</div><button class="bbt" onclick="addBoost(this,'Featured Worker — $14.99')">Add boost</button></div>
+    <div class="bcard"><div class="bico">✅</div><div class="bnm">Verified Badge</div><div class="bds">Instant trust with clients</div><div class="bpr">$9.99 one-time</div><button class="bbt" onclick="addBoost(this,'Verified Badge — $9.99')">Add boost</button></div>
+    <div class="bcard"><div class="bico">⚡</div><div class="bnm">Priority Apply</div><div class="bds">Application goes to top of list</div><div class="bpr">$1.99 / application</div><button class="bbt" onclick="addBoost(this,'Priority Apply — $1.99')">Add boost</button></div>
+  </div>
+</section>
+
+<footer>
+  <div class="flogo">Marlip</div>
+  <div class="flinks">
+    <a onclick="showPage('about')">About</a>
+    <a onclick="showPage('terms')">Terms</a>
+    <a onclick="showPage('privacy')">Privacy</a>
+    <a onclick="showPage('support')">Support</a>
+    <a onclick="showPage('enterprise')">Enterprise</a>
+    <a onclick="toast('Developer API — beta coming soon!')">Developers</a>
+  </div>
+  <p class="fcopy">The premium marketplace where professionals thrive. No commissions. Ever.</p>
+  <p class="fcopy" style="margin-top:5px">© 2026 Marlip. All rights reserved.</p>
+</footer>
+</div><!-- end page-home -->
+
+<!-- ═══════════════ CHAT PAGE ═══════════════ -->
+<div class="page" id="page-chat">
+<section class="sec">
+  <div class="sec-hd"><div class="sec-tag">Messages</div><h2>In-App Chat</h2><p class="sec-sub">Chat directly with clients and workers — no third-party app needed</p></div>
+  <div class="chat-wrap">
+    <!-- Sidebar -->
+    <div class="chat-sb">
+      <div class="chat-sb-hd"><span>💬 Messages</span><button class="chat-sb-new" onclick="openNewChatModal()" title="New chat">+</button></div>
+      <div class="chat-sb-search"><input type="text" placeholder="🔍  Search conversations…" oninput="filterConvos(this.value)"/></div>
+      <div class="chat-sb-list" id="convo-list">
+        <div class="chat-empty-state" id="chat-empty-state" style="padding:30px 18px;text-align:center;color:rgba(255,255,255,0.4);font-size:12px;line-height:1.6">
+          Log in to see your conversations, or tap <b style="color:#a78bfa">+</b> to message someone new.
+        </div>
+      </div>
+    </div>
+    <!-- Main Chat -->
+    <div class="chat-main">
+      <div class="chat-hd" id="chat-hd-bar" style="display:none">
+        <div class="chat-hd-left">
+          <div class="chat-hd-av" id="chat-hd-av" style="background:linear-gradient(135deg,#6366f1,#a855f7)">NS</div>
+          <div class="chat-hd-info">
+            <div class="chat-hd-name" id="chat-hd-name">Select a conversation</div>
+            <div class="chat-hd-status" id="chat-hd-status"></div>
+          </div>
+        </div>
+        <div class="chat-hd-actions">
+          <button class="chat-icon-btn" onclick="toast('📞 Voice call coming soon!')" title="Voice call">📞</button>
+          <button class="chat-icon-btn" onclick="toast('📹 Video call coming soon!')" title="Video call">📹</button>
+          <button class="chat-icon-btn" onclick="toast('⋮ More options…')" title="More">⋮</button>
+        </div>
+      </div>
+      <div class="chat-msgs" id="chat-msgs">
+        <div class="chat-empty-state" id="chat-msgs-empty" style="margin:auto;text-align:center;color:rgba(255,255,255,0.35);font-size:13px;padding:0 30px">
+          <div style="font-size:42px;margin-bottom:10px">💬</div>
+          Select a conversation from the left, or start a new one to begin messaging.
+        </div>
+      </div>
+      <!-- Emoji picker (hidden by default) -->
+      <div class="emoji-picker-row" id="emoji-picker" style="display:none">
+        <span class="emoji-opt" onclick="insertEmoji('😊')">😊</span>
+        <span class="emoji-opt" onclick="insertEmoji('👍')">👍</span>
+        <span class="emoji-opt" onclick="insertEmoji('🙏')">🙏</span>
+        <span class="emoji-opt" onclick="insertEmoji('🎉')">🎉</span>
+        <span class="emoji-opt" onclick="insertEmoji('❤️')">❤️</span>
+        <span class="emoji-opt" onclick="insertEmoji('🔥')">🔥</span>
+        <span class="emoji-opt" onclick="insertEmoji('✅')">✅</span>
+        <span class="emoji-opt" onclick="insertEmoji('😂')">😂</span>
+      </div>
+      <div class="chat-inp-row" id="chat-inp-row" style="display:none">
+        <div class="chat-inp-btns">
+          <button class="chat-att-btn" onclick="toast('📎 File attachments coming soon!')" title="Attach file">📎</button>
+        </div>
+        <div class="chat-inp-wrap">
+          <textarea class="chat-inp" id="chat-input" placeholder="Type a message…" rows="1" onkeydown="chatKeyHandler(event)" oninput="autoGrow(this)"></textarea>
+          <button class="chat-emoji-btn" onclick="toggleEmojiPicker()" title="Emoji">😊</button>
+        </div>
+        <button class="chat-send" id="chat-send-btn" onclick="sendChatMsg()" title="Send">➤</button>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ═══════════════ NEW CHAT / FIND USER MODAL ═══════════════ -->
+<div class="modal-bg" id="modal-newchat">
+  <div class="modal" style="max-width:440px">
+    <button class="modal-close" onclick="closeModal('modal-newchat')">✕</button>
+    <h3>New Message</h3>
+    <p class="modal-sub">Search by name or email to find someone on Marlip</p>
+    <div class="fg"><input class="fi" id="newchat-search" type="text" placeholder="Search by name or email…" oninput="searchMarlipUsers(this.value)"/></div>
+    <div id="newchat-results" style="margin-top:10px;max-height:280px;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ TRACKER PAGE ═══════════════ -->
+<div class="page" id="page-tracker">
+<section class="sec">
+  <div class="sec-hd"><div class="sec-tag">My Applications</div><h2>Application Tracker</h2><p class="sec-sub">Track every application from submission to hire — in real-time</p></div>
+  <div class="tr-tabs">
+    <button class="tr-tab on" onclick="filterTracker(this,'all')">All (8)</button>
+    <button class="tr-tab" onclick="filterTracker(this,'hired')">✅ Hired (1)</button>
+    <button class="tr-tab" onclick="filterTracker(this,'interview')">💬 Interview (1)</button>
+    <button class="tr-tab" onclick="filterTracker(this,'shortlisted')">⭐ Shortlisted (2)</button>
+    <button class="tr-tab" onclick="filterTracker(this,'applied')">📝 Applied (3)</button>
+    <button class="tr-tab" onclick="filterTracker(this,'rejected')">✕ Declined (1)</button>
+  </div>
+  <div class="tr-list" id="tr-list">
+    <div class="tr-item" data-status="hired"><div class="tr-logo" style="background:linear-gradient(135deg,#10b981,#0d9488)">V</div><div class="tr-info"><div class="tr-title">React Developer</div><div class="tr-co">VentureStack</div><div class="tr-date">Applied: 5 June 2026</div></div><div class="tr-st st-hi">✅ Hired</div><div class="tr-act"><button class="tr-ab" onclick="showPage('chat');toast('Opening chat with VentureStack…')">💬 Chat</button></div></div>
+    <div class="tr-item" data-status="interview"><div class="tr-logo" style="background:linear-gradient(135deg,#a855f7,#ec4899)">S</div><div class="tr-info"><div class="tr-title">iOS Developer</div><div class="tr-co">Skyline Apps</div><div class="tr-date">Applied: 8 June 2026</div></div><div class="tr-st st-in">💬 Interview</div><div class="tr-act"><button class="tr-ab" onclick="showPage('chat');toast('Opening chat with Skyline…')">💬 Chat</button></div></div>
+    <div class="tr-item" data-status="shortlisted"><div class="tr-logo" style="background:linear-gradient(135deg,#6366f1,#a855f7)">N</div><div class="tr-info"><div class="tr-title">Senior UI/UX Designer</div><div class="tr-co">Nexus Corp</div><div class="tr-date">Applied: 3 June 2026</div></div><div class="tr-st st-sh">⭐ Shortlisted</div><div class="tr-act"><button class="tr-ab" onclick="showPage('chat');toast('Opening chat with Nexus…')">💬 Chat</button></div></div>
+    <div class="tr-item" data-status="shortlisted"><div class="tr-logo" style="background:linear-gradient(135deg,#3b82f6,#6366f1)">U</div><div class="tr-info"><div class="tr-title">Frontend Developer</div><div class="tr-co">Urban Startup</div><div class="tr-date">Applied: 10 June 2026</div></div><div class="tr-st st-sh">⭐ Shortlisted</div><div class="tr-act"><button class="tr-ab" onclick="showPage('chat');toast('Opening chat with Urban Startup…')">💬 Chat</button></div></div>
+    <div class="tr-item" data-status="applied"><div class="tr-logo" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">A</div><div class="tr-info"><div class="tr-title">Content Marketing Lead</div><div class="tr-co">Astoria Media</div><div class="tr-date">Applied: 12 June 2026</div></div><div class="tr-st st-ap">📝 Applied</div><div class="tr-act"><button class="tr-ab" onclick="toast('Application withdrawn.')">Withdraw</button></div></div>
+    <div class="tr-item" data-status="applied"><div class="tr-logo" style="background:linear-gradient(135deg,#10b981,#0d9488)">B</div><div class="tr-info"><div class="tr-title">Product Designer</div><div class="tr-co">BridgeJet Tech</div><div class="tr-date">Applied: 13 June 2026</div></div><div class="tr-st st-ap">📝 Applied</div><div class="tr-act"><button class="tr-ab" onclick="toast('Application withdrawn.')">Withdraw</button></div></div>
+    <div class="tr-item" data-status="applied"><div class="tr-logo" style="background:linear-gradient(135deg,#a855f7,#ec4899)">D</div><div class="tr-info"><div class="tr-title">UX Researcher</div><div class="tr-co">DesignX Studio</div><div class="tr-date">Applied: 14 June 2026</div></div><div class="tr-st st-ap">📝 Applied</div><div class="tr-act"><button class="tr-ab" onclick="toast('Application withdrawn.')">Withdraw</button></div></div>
+    <div class="tr-item" data-status="rejected"><div class="tr-logo" style="background:linear-gradient(135deg,#ec4899,#f43f5e)">Z</div><div class="tr-info"><div class="tr-title">Brand Designer</div><div class="tr-co">Zephyr Inc</div><div class="tr-date">Applied: 1 June 2026</div></div><div class="tr-st st-re">✕ Declined</div><div class="tr-act"><button class="tr-ab" onclick="showPage('home');setTimeout(function(){goTo('jobs-sec')},100);toast('Finding similar jobs…')">Find Similar</button></div></div>
+  </div>
+</section>
+</div>
+
+<!-- ═══════════════ PROFILE PAGE ═══════════════ -->
+<div class="page" id="page-profile">
+<section class="sec">
+  <div class="sec-hd"><div class="sec-tag">My Profile</div><h2>Worker Profile</h2><p class="sec-sub">Your professional identity on Marlip — visible to all clients worldwide</p></div>
+  <div class="prof-grid">
+    <div>
+      <div class="prof-card">
+        <div class="prof-av-wrap" onclick="openModal('modal-edit-profile')">
+          <div class="prof-av" id="prof-av-display" style="background:linear-gradient(135deg,#6366f1,#a855f7)">RK<div class="prof-av-dot"></div></div>
+          <div class="prof-av-edit-ring">✏️</div>
+        </div>
+        <div class="prof-name" id="prof-name-display">Rahul Kumar</div>
+        <div class="prof-role" id="prof-role-display">Full-Stack Developer · Mumbai</div>
+        <div class="prof-badges"><span class="bdg-v">✓ Verified</span><span class="bdg-t">🏆 Top Rated</span><span style="background:rgba(168,85,247,.22);border:1.5px solid rgba(168,85,247,.45);border-radius:100px;padding:3px 10px;font-size:10px;font-weight:700;color:#e9d5ff">👑 Pro</span></div>
+        <div class="pstats"><div class="ps"><div class="ps-n">128</div><div class="ps-l">Reviews</div></div><div class="ps"><div class="ps-n">4.9</div><div class="ps-l">Rating</div></div><div class="ps"><div class="ps-n">94%</div><div class="ps-l">Success</div></div></div>
+        <button class="prof-edit-main-btn" onclick="openModal('modal-edit-profile')">✏️ Edit Profile</button>
+        <div class="pm-items">
+          <div class="pmit" onclick="toast('📄 Resume: Rahul_Kumar_CV.pdf — 3 files uploaded')"><div class="pmit-l"><div class="pmit-ico" style="background:rgba(99,102,241,.2)">📄</div><div><div class="pmit-n">Resume & Portfolio</div><div class="pmit-s">3 files uploaded</div></div></div><div class="pmit-arr">›</div></div>
+          <div class="pmit" onclick="showPage('tracker')"><div class="pmit-l"><div class="pmit-ico" style="background:rgba(16,185,129,.2)">💼</div><div><div class="pmit-n">My Applications</div><div class="pmit-s">8 active</div></div></div><div class="pmit-arr">›</div></div>
+          <div class="pmit" onclick="showPage('chat')"><div class="pmit-l"><div class="pmit-ico" style="background:rgba(245,158,11,.2)">💬</div><div><div class="pmit-n">Messages</div><div class="pmit-s">3 unread</div></div></div><div class="pmit-arr">›</div></div>
+          <div class="pmit" onclick="purchaseBoostProfile()"><div class="pmit-l"><div class="pmit-ico" style="background:rgba(168,85,247,.2)">🚀</div><div><div class="pmit-n">Boost Profile</div><div class="pmit-s" id="boost-price-label">Get more visibility</div></div></div><div class="pmit-arr">›</div></div>
+          <div class="pmit" onclick="purchaseVerifiedBadge()"><div class="pmit-l"><div class="pmit-ico" style="background:rgba(34,197,94,.2)">✅</div><div><div class="pmit-n">Get Verified Badge</div><div class="pmit-s" id="verified-price-label">Build trust with clients</div></div></div><div class="pmit-arr">›</div></div>
+          <div class="pmit" onclick="purchasePremium()"><div class="pmit-l"><div class="pmit-ico" style="background:rgba(99,102,241,.2)">👑</div><div><div class="pmit-n" id="upgrade-plan-label">Upgrade Plan</div><div class="pmit-s" id="premium-price-label">Currently on Free</div></div></div><div class="pmit-arr">›</div></div>
+          <div class="pmit" id="restore-purchases-item" onclick="restoreNativePurchases()" style="display:none"><div class="pmit-l"><div class="pmit-ico" style="background:rgba(245,158,11,.2)">🔄</div><div><div class="pmit-n">Restore Purchases</div><div class="pmit-s">Already paid? Sync it here</div></div></div><div class="pmit-arr">›</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="prof-right">
+      <div class="psec"><div class="psec-title">About Me <button class="edit-btn" onclick="openModal('modal-edit-profile')">Edit</button></div><p id="prof-bio-display" style="font-size:13px;color:rgba(255,255,255,0.72);line-height:1.65">Full-Stack Developer with 5+ years experience building scalable web apps. Specialised in React, Node.js and cloud architecture. Delivered 50+ projects for clients across India, UAE and UK.</p></div>
+      <div class="psec"><div class="psec-title">Skills <button class="edit-btn" onclick="openModal('modal-edit-profile')">Edit</button></div><div class="skill-tags" id="prof-skills-display"><span class="stag">React</span><span class="stag">Node.js</span><span class="stag">TypeScript</span><span class="stag">MongoDB</span><span class="stag">AWS</span><span class="stag">Figma</span><span class="stag">Python</span><span class="stag">Docker</span></div></div>
+      <div class="psec"><div class="psec-title">Portfolio <button class="edit-btn" onclick="toast('📁 Upload new portfolio item')">Upload</button></div><div class="port-grid"><div class="port-item" style="background:rgba(99,102,241,.2)" onclick="toast('🖼️ E-commerce Dashboard — React + Node.js')">🛒</div><div class="port-item" style="background:rgba(168,85,247,.2)" onclick="toast('🖼️ Healthcare App UI — Figma + Flutter')">🏥</div><div class="port-item" style="background:rgba(16,185,129,.2)" onclick="toast('🖼️ FinTech Platform — Full-Stack')">💰</div><div class="port-item" style="background:rgba(245,158,11,.2)" onclick="toast('🖼️ Travel Booking App — React Native')">✈️</div><div class="port-item" style="background:rgba(236,72,153,.2)" onclick="toast('🖼️ Social Media Dashboard — Vue.js')">📱</div><div class="port-item" style="background:rgba(59,130,246,.2)" onclick="toast('🖼️ Admin Panel — Next.js + Prisma')">⚙️</div></div></div>
+      <div class="psec"><div class="psec-title">Reviews & Ratings</div>
+        <div class="rv-item"><div class="rv-av" style="background:linear-gradient(135deg,#6366f1,#a855f7)">NC</div><div><div class="rv-name">Nexus Corp</div><div class="rv-stars">★★★★★</div><div class="rv-txt">Rahul delivered outstanding work — clean code, on time, went beyond expectations. Highly recommended!</div><div class="rv-date">2 June 2026</div></div></div>
+        <div class="rv-item"><div class="rv-av" style="background:linear-gradient(135deg,#10b981,#0d9488)">VS</div><div><div class="rv-name">VentureStack</div><div class="rv-stars">★★★★★</div><div class="rv-txt">Exceptional full-stack skills. Built our entire platform in 3 weeks. Would hire again without hesitation.</div><div class="rv-date">28 May 2026</div></div></div>
+        <div class="rv-item" style="border:none;padding-bottom:0"><div class="rv-av" style="background:linear-gradient(135deg,#a855f7,#ec4899)">SK</div><div><div class="rv-name">Skyline Apps</div><div class="rv-stars">★★★★☆</div><div class="rv-txt">Great developer, excellent communication. Minor delays but overall very professional.</div><div class="rv-date">15 May 2026</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ═══════════════ ENTERPRISE PAGE ═══════════════ -->
+<div class="page" id="page-enterprise">
+<section class="sec">
+  <div class="sec-hd"><div class="sec-tag">Enterprise</div><h2>Marlip for Enterprise</h2><p class="sec-sub">Custom hiring solutions for large organisations, corporates and staffing agencies</p></div>
+  <div class="ent-grid">
+    <div class="ent-card"><div class="ent-ico">🏢</div><div class="ent-title">Bulk Job Posting</div><div class="ent-desc">Post unlimited jobs across all categories with one dashboard. Manage 100s of openings simultaneously with smart filters.</div></div>
+    <div class="ent-card"><div class="ent-ico">🤖</div><div class="ent-title">AI Candidate Matching</div><div class="ent-desc">Our AI automatically shortlists the best candidates for each role based on skills, experience, location and availability.</div></div>
+    <div class="ent-card"><div class="ent-ico">📊</div><div class="ent-title">Advanced Analytics</div><div class="ent-desc">Real-time hiring analytics — track time-to-hire, application conversion, department-wise performance and more.</div></div>
+    <div class="ent-card"><div class="ent-ico">👥</div><div class="ent-title">Team Collaboration</div><div class="ent-desc">Add your entire HR team with role-based permissions. Collaborate on shortlisting, interviews and hiring together.</div></div>
+    <div class="ent-card"><div class="ent-ico">🔗</div><div class="ent-title">ATS Integration</div><div class="ent-desc">Seamless integration with Workday, SAP SuccessFactors, BambooHR, Zoho People and more.</div></div>
+    <div class="ent-card"><div class="ent-ico">🛡️</div><div class="ent-title">Dedicated Account Manager</div><div class="ent-desc">A dedicated Marlip expert manages your account and ensures you always find the best talent fast.</div></div>
+    <div class="ent-card"><div class="ent-ico">🌐</div><div class="ent-title">Multi-city Hiring</div><div class="ent-desc">Hire across multiple cities and states simultaneously. Filter by location, language, commute distance.</div></div>
+    <div class="ent-card"><div class="ent-ico">🔒</div><div class="ent-title">Enterprise Security</div><div class="ent-desc">SOC2 compliant, GDPR-ready, SSO authentication, audit logs and dedicated data isolation.</div></div>
+  </div>
+  <div style="background:linear-gradient(135deg,rgba(99,102,241,.15),rgba(168,85,247,.1));border:1.5px solid rgba(99,102,241,.3);border-radius:22px;padding:36px;text-align:center;margin-top:20px">
+    <h3 style="font-size:1.6rem;font-weight:900;color:#fff;margin-bottom:10px">Ready to scale your hiring?</h3>
+    <p style="font-size:14px;color:rgba(255,255,255,0.65);margin-bottom:22px">Join 500+ enterprises already hiring smarter with Marlip</p>
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+      <button class="btn-pri" onclick="openModal('modal-signup')">Get started free →</button>
+      <button class="btn-out" onclick="toast('📞 Our enterprise team will call you within 24 hours!')">Talk to sales</button>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ═══════════════ ABOUT PAGE ═══════════════ -->
+<div class="page" id="page-about">
+<section class="sec">
+  <div class="sec-hd" style="padding-top:20px"><div class="sec-tag">About Marlip</div><h2 style="font-size:clamp(2rem,4vw,3rem)">Built for the real world 🌍</h2><p class="sec-sub" style="max-width:560px;margin:12px auto 0">Marlip was built with one mission — to connect every professional in the world with the right opportunity, regardless of industry, location or background. Zero platform commission. Always.</p></div>
+  <div class="about-grid">
+    <div class="about-card"><div class="about-ico">🎯</div><div class="about-title">Our Mission</div><div class="about-desc">Make every job in the world accessible to every professional — with zero platform fees, ever.</div></div>
+    <div class="about-card"><div class="about-ico">🌍</div><div class="about-title">Universal Coverage</div><div class="about-desc">From dhabas to hospitals, from local shops to Fortune 500 companies — every job category covered.</div></div>
+    <div class="about-card"><div class="about-ico">💰</div><div class="about-title">0% Commission</div><div class="about-desc">Workers keep 100% of everything they earn. We earn only from optional subscriptions.</div></div>
+    <div class="about-card"><div class="about-ico">🤖</div><div class="about-title">Smart Technology</div><div class="about-desc">AI-powered job matching, auto-category detection, and smart recommendations to save time.</div></div>
+    <div class="about-card"><div class="about-ico">🔒</div><div class="about-title">Safe & Verified</div><div class="about-desc">Every worker and client is verified. Ratings and reviews build a trusted community.</div></div>
+    <div class="about-card"><div class="about-ico">🚀</div><div class="about-title">Premium Experience</div><div class="about-desc">World-class product — as good as Upwork, LinkedIn and Fiverr combined, built for every industry.</div></div>
+  </div>
+  <div class="sec-hd" style="margin-top:40px;margin-bottom:24px"><h2 style="font-size:1.8rem">Meet the team</h2></div>
+  <div class="team-grid">
+    <div class="team-card"><div class="team-av" style="background:linear-gradient(135deg,#6366f1,#a855f7)">AV</div><div class="team-name">Arpit Verma</div><div class="team-role">Founder & CEO</div></div>
+    <div class="team-card"><div class="team-av" style="background:linear-gradient(135deg,#ec4899,#f43f5e)">PK</div><div class="team-name">Priya Kumar</div><div class="team-role">Head of Product</div></div>
+    <div class="team-card"><div class="team-av" style="background:linear-gradient(135deg,#10b981,#0d9488)">RB</div><div class="team-name">Rohan Batra</div><div class="team-role">CTO</div></div>
+    <div class="team-card"><div class="team-av" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">SA</div><div class="team-name">Sneha Agarwal</div><div class="team-role">Head of Design</div></div>
+    <div class="team-card"><div class="team-av" style="background:linear-gradient(135deg,#a855f7,#ec4899)">MJ</div><div class="team-name">Mohit Jain</div><div class="team-role">Head of Growth</div></div>
+    <div class="team-card"><div class="team-av" style="background:linear-gradient(135deg,#3b82f6,#6366f1)">AP</div><div class="team-name">Anita Patel</div><div class="team-role">Head of Operations</div></div>
+  </div>
+  <div style="text-align:center;margin-top:36px"><button class="btn-pri" onclick="openModal('modal-signup')">Join Marlip today — It's free →</button></div>
+</section>
+</div>
+
+<!-- ═══════════════ TERMS PAGE ═══════════════ -->
+<div class="page" id="page-terms">
+<section class="sec" style="max-width:760px;margin:0 auto">
+  <div class="sec-hd"><div class="sec-tag">Legal</div><h2>Terms of Service</h2><p class="sec-sub">Last updated: June 2026</p></div>
+  <div class="info-sec"><div class="info-title">1. Acceptance of Terms</div><p class="info-txt">By accessing or using Marlip, you agree to be bound by these Terms. If you do not agree, please do not use our platform. These terms apply to all users including workers, employers and visitors.</p></div>
+  <div class="info-sec"><div class="info-title">2. Zero Commission Policy</div><p class="info-txt">Marlip charges zero commission on any transaction between workers and clients. Workers keep 100% of their negotiated earnings. Marlip's revenue comes solely from optional subscription plans and visibility boosts.</p></div>
+  <div class="info-sec"><div class="info-title">3. User Accounts</div><p class="info-txt">You must be 18 or older to use Marlip. You are responsible for maintaining the confidentiality of your account and all activity under it. Provide accurate and complete information when registering.</p></div>
+  <div class="info-sec"><div class="info-title">4. Prohibited Activities</div><p class="info-txt">Users may not post fraudulent job listings, harass other users, create fake accounts, or engage in any activity that violates applicable laws. Marlip reserves the right to suspend or terminate accounts that violate these terms.</p></div>
+  <div class="info-sec"><div class="info-title">5. Privacy & Data</div><p class="info-txt">Your data is protected in accordance with our Privacy Policy. We do not sell your personal data to third parties. All communications on the platform are encrypted and secure.</p></div>
+</section>
+</div>
+
+<!-- ═══════════════ PRIVACY PAGE ═══════════════ -->
+<div class="page" id="page-privacy">
+<section class="sec" style="max-width:760px;margin:0 auto">
+  <div class="sec-hd"><div class="sec-tag">Legal</div><h2>Privacy Policy</h2><p class="sec-sub">Last updated: June 2026</p></div>
+  <div class="info-sec"><div class="info-title">Data We Collect</div><p class="info-txt">We collect information you provide (name, email, phone, resume), usage data (pages visited, jobs applied), and device information to improve our service and personalise your experience.</p></div>
+  <div class="info-sec"><div class="info-title">How We Use Your Data</div><p class="info-txt">Your data is used to match you with relevant jobs, personalise your feed, send notifications about applications, and improve our AI detection engine. We never sell your data to advertisers.</p></div>
+  <div class="info-sec"><div class="info-title">Data Security</div><p class="info-txt">All data is encrypted at rest and in transit using AES-256 encryption. We are SOC2 Type II compliant and conduct regular security audits. Your data is stored on secure servers in India.</p></div>
+  <div class="info-sec"><div class="info-title">Your Rights</div><p class="info-txt">You have the right to access, correct, or delete your personal data at any time. You can export your data or close your account through profile settings. Contact us at privacy@marlip.com for any requests.</p></div>
+</section>
+</div>
+
+<!-- ═══════════════ SUPPORT PAGE ═══════════════ -->
+<div class="page" id="page-support">
+<section class="sec">
+  <div class="sec-hd"><div class="sec-tag">Help Center</div><h2>How can we help? 🤝</h2><p class="sec-sub">Find answers or reach our support team directly</p></div>
+  <div class="ent-grid">
+    <div class="ent-card" style="cursor:pointer" onclick="toast('📖 Opening: Getting started guide…')"><div class="ent-ico">🚀</div><div class="ent-title">Getting Started</div><div class="ent-desc">How to create your profile, upload resume, and apply for your first job on Marlip.</div></div>
+    <div class="ent-card" style="cursor:pointer" onclick="toast('📖 Opening: Job application guide…')"><div class="ent-ico">📝</div><div class="ent-title">Applying for Jobs</div><div class="ent-desc">Step-by-step guide to finding jobs, applying, and tracking your applications.</div></div>
+    <div class="ent-card" style="cursor:pointer" onclick="toast('📖 Opening: Posting jobs guide…')"><div class="ent-ico">📢</div><div class="ent-title">Posting Jobs</div><div class="ent-desc">How to post a job, manage applicants, shortlist candidates and hire.</div></div>
+    <div class="ent-card" style="cursor:pointer" onclick="toast('📖 Opening: Plans and billing guide…')"><div class="ent-ico">💳</div><div class="ent-title">Plans & Billing</div><div class="ent-desc">Understanding subscriptions, cancellation, refunds and 0% commission.</div></div>
+    <div class="ent-card" style="cursor:pointer" onclick="toast('📖 Opening: Account settings guide…')"><div class="ent-ico">⚙️</div><div class="ent-title">Account Settings</div><div class="ent-desc">Update profile, change password, manage notifications and privacy settings.</div></div>
+    <div class="ent-card" style="cursor:pointer" onclick="toast('💬 Connecting to live support — response in 2 mins!')"><div class="ent-ico">💬</div><div class="ent-title">Live Support</div><div class="ent-desc">Chat with our team Mon–Sat, 9 AM–9 PM IST. Response within 2 minutes.</div></div>
+  </div>
+  <div style="background:rgba(99,102,241,.08);border:1.5px solid rgba(99,102,241,.25);border-radius:20px;padding:28px;text-align:center;margin-top:24px">
+    <h3 style="font-size:16px;font-weight:800;color:#fff;margin-bottom:8px">Still need help?</h3>
+    <p style="font-size:13px;color:rgba(255,255,255,0.6);margin-bottom:18px">Our team responds within 2 hours on all working days</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <button class="btn-pri" onclick="toast('📧 Email: support@marlip.com')">📧 Email us</button>
+      <button class="btn-out" onclick="toast('📞 Call: 1800-MARLIP (toll free)')">📞 Call us</button>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ═══════════════ PROFILE EDIT MODAL ═══════════════ -->
+<div class="modal-bg" id="modal-edit-profile">
+  <div class="modal" style="max-width:520px">
+    <button class="modal-close" onclick="closeModal('modal-edit-profile')">✕</button>
+    <h3>Edit Profile</h3>
+    <p class="modal-sub">Update your professional profile — visible to clients worldwide</p>
+
+    <!-- Photo -->
+    <div class="fg">
+      <label class="fl">Profile Photo</label>
+      <div class="photo-upload-area">
+        <div class="photo-preview" id="edit-av-preview">RK</div>
+        <div class="photo-upload-btns">
+          <button class="photo-upload-btn" onclick="document.getElementById('photo-file-input').click()">📷 Upload Photo</button>
+          <button class="photo-upload-btn" onclick="removePhoto()">Remove Photo</button>
+        </div>
+        <input type="file" id="photo-file-input" class="file-input-hidden" accept="image/*" onchange="handlePhotoUpload(event)"/>
+      </div>
+    </div>
+
+    <div class="fr">
+      <div class="fg">
+        <label class="fl">First Name</label>
+        <input class="fi" id="edit-fname" type="text" placeholder="Rahul" value="Rahul"/>
+      </div>
+      <div class="fg">
+        <label class="fl">Last Name</label>
+        <input class="fi" id="edit-lname" type="text" placeholder="Kumar" value="Kumar"/>
+      </div>
+    </div>
+    <div class="fg">
+      <label class="fl">Professional Title</label>
+      <input class="fi" id="edit-title" type="text" placeholder="e.g. Full-Stack Developer" value="Full-Stack Developer"/>
+    </div>
+    <div class="fr">
+      <div class="fg">
+        <label class="fl">City / Location</label>
+        <input class="fi" id="edit-location" type="text" placeholder="Mumbai, India" value="Mumbai"/>
+      </div>
+      <div class="fg">
+        <label class="fl">Hourly Rate</label>
+        <input class="fi" id="edit-rate" type="text" placeholder="₹2,500/hr" value="₹2,500"/>
+      </div>
+    </div>
+    <div class="fg">
+      <label class="fl">Phone Number</label>
+      <div class="phone-row">
+        <select class="cc-select cc-auto" id="edit-phone-cc"></select>
+        <input class="fi" id="edit-phone" type="tel" placeholder="9876543210"/>
+      </div>
+    </div>
+    <div class="fg">
+      <label class="fl">Website / Portfolio URL</label>
+      <input class="fi" id="edit-website" type="url" placeholder="https://yourwebsite.com"/>
+    </div>
+    <div class="fg">
+      <label class="fl">Bio / About Me</label>
+      <textarea class="fta" id="edit-bio" placeholder="Tell clients about your experience, skills and what makes you stand out…">Full-Stack Developer with 5+ years experience building scalable web apps. Specialised in React, Node.js and cloud architecture. Delivered 50+ projects for clients across India, UAE and UK.</textarea>
+    </div>
+    <div class="fg">
+      <label class="fl">Skills</label>
+      <div class="skill-chip-list" id="edit-skill-chips">
+        <span class="skill-chip">React<button class="skill-chip-rm" onclick="removeSkill(this)">✕</button></span>
+        <span class="skill-chip">Node.js<button class="skill-chip-rm" onclick="removeSkill(this)">✕</button></span>
+        <span class="skill-chip">TypeScript<button class="skill-chip-rm" onclick="removeSkill(this)">✕</button></span>
+        <span class="skill-chip">MongoDB<button class="skill-chip-rm" onclick="removeSkill(this)">✕</button></span>
+        <span class="skill-chip">AWS<button class="skill-chip-rm" onclick="removeSkill(this)">✕</button></span>
+        <span class="skill-chip">Figma<button class="skill-chip-rm" onclick="removeSkill(this)">✕</button></span>
+        <span class="skill-chip">Python<button class="skill-chip-rm" onclick="removeSkill(this)">✕</button></span>
+        <span class="skill-chip">Docker<button class="skill-chip-rm" onclick="removeSkill(this)">✕</button></span>
+      </div>
+      <div class="skill-add-row">
+        <input class="fi" id="new-skill-inp" type="text" placeholder="Add a skill (e.g. Flutter)" onkeydown="if(event.key==='Enter'){addSkill();event.preventDefault();}"/>
+        <button class="skill-add-btn" onclick="addSkill()">+ Add</button>
+      </div>
+    </div>
+    <div class="fg">
+      <label class="fl">Category</label>
+      <select class="fsel" id="edit-category">
+        <option>Technology & Software</option>
+        <option>Design & Creative</option>
+        <option>Marketing & Sales</option>
+        <option>Finance & Accounting</option>
+        <option>Healthcare & Medical</option>
+        <option>Education & Training</option>
+        <option>Engineering & Construction</option>
+        <option>Food & Hospitality</option>
+        <option>Domestic Help & Home Services</option>
+        <option>Retail & Shops</option>
+        <option>Transport & Logistics</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <button class="fsub" onclick="saveProfile()">💾 Save Profile</button>
+  </div>
+</div>
+
+<!-- MOBILE NAV -->
+<div class="mob-nav" id="mob-nav">
+  <div class="mob-inner">
+    <div class="m-item on" id="mi-home" onclick="setMob('mi-home');showPage('home')"><div class="m-ico">🏠</div>Home</div>
+    <div class="m-item" id="mi-jobs" onclick="setMob('mi-jobs');showPage('home');setTimeout(function(){goTo('jobs-sec')},100)"><div class="m-ico">💼</div>Jobs</div>
+    <div class="m-fab" onclick="openModal('modal-postjob')">＋</div>
+    <div class="m-item" id="mi-chat" onclick="setMob('mi-chat');showPage('chat')"><div class="m-ico">💬</div>Messages</div>
+    <div class="m-item" id="mi-profile" onclick="setMob('mi-profile');showPage('profile')"><div class="m-ico">👤</div>Profile</div>
+  </div>
+</div>
+
+<script>
+if(window.innerWidth<=820)document.getElementById('mob-nav').style.display='block';
+
+var toastT;
+function toast(m){var e=document.getElementById('toast');e.textContent=m;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){e.classList.remove('show');},3000);}
+function goTo(id){var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
+
+function showPage(n){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  var p=document.getElementById('page-'+n);
+  if(p){p.classList.add('active');window.scrollTo({top:0,behavior:'smooth'});}
+}
+
+(function(){
+  [{id:'c1',end:10,s:'K+'},{id:'c2',end:25,s:'K+'},{id:'c3',end:98,s:'%'}].forEach(function(c){
+    var el=document.getElementById(c.id);if(!el)return;
+    var cur=0,inc=c.end/100,t=setInterval(function(){cur+=inc;if(cur>=c.end){cur=c.end;clearInterval(t);}el.textContent=Math.round(cur)+c.s;},18);
+  });
+})();
+
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function switchModal(a,b){closeModal(a);openModal(b);}
+document.querySelectorAll('.modal-bg').forEach(function(bg){
+  bg.addEventListener('click',function(e){if(e.target===bg)bg.classList.remove('open');});
+});
+
+var loggedIn=false;
+var fbReady=false;
+var currentUser=null;
+
+window.addEventListener('marlip-firebase-ready',function(){ fbReady=true; });
+
+window.addEventListener('marlip-auth-state',function(e){
+  var user=e.detail.user;
+  currentUser=user;
+  if(user){
+    loggedIn=true;
+    document.getElementById('btn-login').style.display='none';
+    document.getElementById('btn-signup').style.display='none';
+    document.getElementById('nav-av').style.display='flex';
+    // Pull saved profile data from Firestore and reflect in UI
+    loadProfileFromFirestore(user.uid);
+  } else {
+    loggedIn=false;
+    document.getElementById('btn-login').style.display='flex';
+    document.getElementById('btn-signup').style.display='flex';
+    document.getElementById('nav-av').style.display='none';
+  }
+});
+
+function setBtnLoading(btnId,loading,labelDefault){
+  var b=document.getElementById(btnId);if(!b)return;
+  if(loading){b.dataset.label=b.textContent;b.textContent='Please wait…';b.disabled=true;b.style.opacity='0.7';}
+  else{b.textContent=labelDefault||b.dataset.label||b.textContent;b.disabled=false;b.style.opacity='1';}
+}
+function showAuthError(elId,msg){
+  var el=document.getElementById(elId);if(!el)return;
+  el.textContent=msg;el.style.display='block';
+}
+function hideAuthError(elId){
+  var el=document.getElementById(elId);if(!el)return;
+  el.style.display='none';
+}
+function friendlyFirebaseError(err){
+  var code=(err&&err.code)||'';
+  if(code.includes('email-already-in-use'))return 'This email is already registered. Try logging in instead.';
+  if(code.includes('invalid-email'))return 'Please enter a valid email address.';
+  if(code.includes('weak-password'))return 'Password should be at least 6 characters.';
+  if(code.includes('user-not-found')||code.includes('wrong-password')||code.includes('invalid-credential'))return 'Incorrect email or password.';
+  if(code.includes('too-many-requests'))return 'Too many attempts. Please try again later.';
+  if(code.includes('network-request-failed'))return 'Network error. Check your internet connection.';
+  return (err&&err.message)?err.message:'Something went wrong. Please try again.';
+}
+
+function doLogin(){
+  hideAuthError('login-error');
+  var email=(document.getElementById('login-email').value||'').trim();
+  var pass=document.getElementById('login-password').value||'';
+  if(!email||!pass){showAuthError('login-error','Please enter both email and password.');return;}
+  if(!fbReady||!window.MarlipAuth){showAuthError('login-error','Connecting… please try again in a moment.');return;}
+  setBtnLoading('login-btn',true);
+  window.MarlipFns.signInWithEmailAndPassword(window.MarlipAuth,email,pass)
+    .then(function(cred){
+      setBtnLoading('login-btn',false,'Log in →');
+      closeModal('modal-login');
+      var name=(cred.user.displayName||'there').split(' ')[0];
+      toast('👋 Welcome back, '+name+'! You are now logged in.');
+    })
+    .catch(function(err){
+      setBtnLoading('login-btn',false,'Log in →');
+      showAuthError('login-error',friendlyFirebaseError(err));
+    });
+}
+
+function doSignup(){
+  hideAuthError('signup-error');
+  var fn=(document.getElementById('signup-fname').value||'').trim();
+  var ln=(document.getElementById('signup-lname').value||'').trim();
+  var email=(document.getElementById('signup-email').value||'').trim();
+  var phoneCc=(document.getElementById('signup-phone-cc')||{}).value||'';
+  var phone=(document.getElementById('signup-phone').value||'').trim();
+  var role=(document.getElementById('signup-role')||{}).value||'Worker / Freelancer';
+  var pass=document.getElementById('signup-password').value||'';
+  if(!fn||!email||!pass){showAuthError('signup-error','Please fill in your name, email and password.');return;}
+  if(pass.length<6){showAuthError('signup-error','Password should be at least 6 characters.');return;}
+  if(!fbReady||!window.MarlipAuth){showAuthError('signup-error','Connecting… please try again in a moment.');return;}
+  setBtnLoading('signup-btn',true);
+  var fullName=(fn+' '+ln).trim();
+  window.MarlipFns.createUserWithEmailAndPassword(window.MarlipAuth,email,pass)
+    .then(function(cred){
+      return window.MarlipFns.updateProfile(cred.user,{displayName:fullName}).then(function(){return cred;});
+    })
+    .then(function(cred){
+      var uid=cred.user.uid;
+      var profileData={
+        firstName:fn,lastName:ln,fullName:fullName,email:email,
+        phoneCountryCode:phoneCc,phone:phone,role:role,
+        title:'',location:'',bio:'',skills:[],category:'',
+        createdAt:window.MarlipFns.serverTimestamp()
+      };
+      return window.MarlipFns.setDoc(window.MarlipFns.doc(window.MarlipDB,'users',uid),profileData);
+    })
+    .then(function(){
+      setBtnLoading('signup-btn',false,"Create account — It's free →");
+      closeModal('modal-signup');
+      toast('🎉 Account created! Welcome to Marlip, '+(fn||'friend')+'!');
+    })
+    .catch(function(err){
+      setBtnLoading('signup-btn',false,"Create account — It's free →");
+      showAuthError('signup-error',friendlyFirebaseError(err));
+    });
+}
+
+function doForgotPassword(){
+  hideAuthError('forgot-error');
+  var email=(document.getElementById('forgot-email').value||'').trim();
+  if(!email){showAuthError('forgot-error','Please enter your email address.');return;}
+  if(!fbReady||!window.MarlipAuth){showAuthError('forgot-error','Connecting… please try again in a moment.');return;}
+  window.MarlipFns.sendPasswordResetEmail(window.MarlipAuth,email)
+    .then(function(){
+      closeModal('modal-forgot');
+      toast('📧 Reset link sent! Check your email.');
+    })
+    .catch(function(err){
+      showAuthError('forgot-error',friendlyFirebaseError(err));
+    });
+}
+
+function doLogout(){
+  closePM();
+  if(fbReady&&window.MarlipAuth){
+    window.MarlipFns.signOut(window.MarlipAuth).catch(function(){});
+  }
+  loggedIn=false;
+  document.getElementById('btn-login').style.display='flex';
+  document.getElementById('btn-signup').style.display='flex';
+  document.getElementById('nav-av').style.display='none';
+  showPage('home');
+  toast('👋 Logged out successfully. See you soon!');
+}
+
+function loadProfileFromFirestore(uid){
+  if(!fbReady||!window.MarlipDB)return;
+  window.MarlipFns.getDoc(window.MarlipFns.doc(window.MarlipDB,'users',uid)).then(function(snap){
+    if(!snap.exists())return;
+    var d=snap.data();
+    var initials=((d.firstName||'').charAt(0)+((d.lastName||'').charAt(0)||'')).toUpperCase()||'RK';
+    var fullName=d.fullName||((d.firstName||'')+' '+(d.lastName||'')).trim()||'Rahul Kumar';
+    var nd=document.getElementById('prof-name-display');if(nd)nd.textContent=fullName;
+    var rd=document.getElementById('prof-role-display');if(rd)rd.textContent=(d.title||'')+(d.location?' · '+d.location:'');
+    var na=document.getElementById('nav-av');if(na)na.textContent=initials;
+    var pma=document.querySelector('.pm-av');if(pma)pma.textContent=initials;
+    var pmn=document.querySelector('.pm-name');if(pmn)pmn.textContent=fullName;
+    var bd=document.getElementById('prof-bio-display');if(bd&&d.bio)bd.textContent=d.bio;
+    if(d.skills&&d.skills.length){
+      var sd=document.getElementById('prof-skills-display');
+      if(sd)sd.innerHTML=d.skills.map(function(s){return '<span class="stag">'+s+'</span>';}).join('');
+    }
+    // Reflect previously-purchased entitlements (source of truth: Firestore,
+    // kept in sync by applyEntitlementToUI() after each native purchase/restore).
+    marlipEntitlements.isPro=!!d.isPro;
+    marlipEntitlements.hasVerifiedBadge=!!d.hasVerifiedBadge;
+    marlipEntitlements.boostActive=!!d.boostActive;
+    var badgesRow=document.querySelector('.prof-badges');
+    if(badgesRow&&d.hasVerifiedBadge&&!badgesRow.querySelector('.bdg-v'))
+      badgesRow.insertAdjacentHTML('afterbegin','<span class="bdg-v">✓ Verified</span>');
+    var upgradeLabel=document.getElementById('upgrade-plan-label');
+    if(upgradeLabel)upgradeLabel.textContent=d.isPro?'Manage Plan':'Upgrade Plan';
+    refreshNativePriceLabels();
+  }).catch(function(){});
+}
+
+var notifOpen=false;
+function toggleNotif(){
+  notifOpen=!notifOpen;
+  var p=document.getElementById('notif-panel');
+  if(notifOpen){p.classList.add('open');closePM();}else p.classList.remove('open');
+}
+function markAllRead(){
+  document.querySelectorAll('.ni.unread').forEach(function(i){i.classList.remove('unread');});
+  document.getElementById('bell-dot').style.display='none';
+  toast('✅ All notifications marked as read');
+}
+document.addEventListener('click',function(e){
+  var p=document.getElementById('notif-panel'),b=document.getElementById('nav-bell');
+  if(notifOpen&&!p.contains(e.target)&&!b.contains(e.target)){p.classList.remove('open');notifOpen=false;}
+});
+
+var pmOpen=false;
+function togglePM(){pmOpen=!pmOpen;var p=document.getElementById('pm');if(pmOpen){p.classList.add('open');if(notifOpen){document.getElementById('notif-panel').classList.remove('open');notifOpen=false;}}else p.classList.remove('open');}
+function closePM(){pmOpen=false;document.getElementById('pm').classList.remove('open');}
+document.addEventListener('click',function(e){
+  var p=document.getElementById('pm'),av=document.getElementById('nav-av');
+  if(pmOpen&&!p.contains(e.target)&&!av.contains(e.target)){p.classList.remove('open');pmOpen=false;}
+});
+
+var CAT_MAP=[
+  {k:['restaurant','hotel','dhaba','cafe','coffee','food','cook','chef','kitchen','waiter','barista','baker','caterer','canteen','mess','tiffin','catering','bartender','halwai','mithai','bakery'],c:'food',l:'Food & Beverage'},
+  {k:['software','developer','programmer','coding','react','node','python','java','app','website','it ','tech','data','machine','devops','cloud','cyber','ui ','ux ','frontend','backend','fullstack','database'],c:'tech',l:'Technology'},
+  {k:['doctor','nurse','hospital','clinic','medical','pharma','dentist','surgeon','therapist','health','lab ','radiologist','pathology','ayurveda','physiotherapy','compounder','pharmacist','vet'],c:'health',l:'Healthcare'},
+  {k:['shop','store','retail','sales','cashier','showroom','dukan','kirana','supermarket','mall','merchandise','salesman','shopkeeper','counter','billing'],c:'retail',l:'Retail & Shops'},
+  {k:['electrician','plumber','carpenter','welder','mechanic','ac repair','painter','mason','fitter','technician','maintenance','hvac','handyman','repair','wireman','blacksmith'],c:'trade',l:'Trades & Skilled'},
+  {k:['teacher','tutor','professor','school','college','education','coaching','trainer','instructor','faculty','principal','lecturer','academic','teaching','anganwadi'],c:'edu',l:'Education'},
+  {k:['driver','delivery','logistics','transport','courier','cab','auto','truck','warehouse','shipping','dispatch','pilot','chauffeur','fleet','porter','loader','mover'],c:'transport',l:'Transport & Delivery'},
+  {k:['salon','parlour','spa','beauty','makeup','hairdresser','stylist','nail','massage','wellness','grooming','barber','beautician','mehndi','threading','waxing','cosmetologist','tattoo'],c:'beauty',l:'Beauty & Wellness'},
+  {k:['construction','builder','mason','architect','civil','contractor','site ','real estate','planner','renovation','interior design','landscape','scaffolding','surveyor'],c:'construct',l:'Construction'},
+  {k:['accountant','finance','bank','ca ','auditor','tax','insurance','investment','loan','financial','budget','payroll','bookkeeper','tally','chartered','analyst','broker','actuary'],c:'finance',l:'Finance & Banking'},
+  {k:['design','graphic','video','photo','content','writer','media','journalist','creative','animation','film','editor','social media','marketing','advertis','brand','seo','influencer','photographer','illustrator'],c:'media',l:'Media & Creative'},
+  {k:['maid','nanny','babysitter','security','guard','servant','housekeeper','caretaker','domestic','cleaner','helper','peon','watchman','ayah','dhobi','sweeper','gardener','chowkidar'],c:'domestic',l:'Domestic Help'}
+];
+var detectedCat='';
+
+function smartDetect(){
+  var kw=(document.getElementById('kw').value||'').toLowerCase()+' ';
+  var bar=document.getElementById('ai-bar'),cd=document.getElementById('cat-disp');
+  if(!kw.trim()){bar.innerHTML='<span class="ai-hint">Start typing any job — AI auto-detects the category instantly</span>';cd.textContent='All categories';detectedCat='';filterJobs();return;}
+  var m=null;
+  for(var i=0;i<CAT_MAP.length;i++){for(var j=0;j<CAT_MAP[i].k.length;j++){if(kw.indexOf(CAT_MAP[i].k[j])>-1){m=CAT_MAP[i];break;}}if(m)break;}
+  if(m){
+    detectedCat=m.c;cd.textContent=m.l;
+    var rel=m.k.slice(0,3).map(function(k){return '<span class="ai-tag" style="background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.45);color:#6ee7b7">'+k.trim()+'</span>';}).join('');
+    bar.innerHTML='<span class="ai-tag">🤖 Auto-detected: '+m.l+'</span> '+rel;
+  }else{detectedCat='';cd.textContent='All categories';bar.innerHTML='<span class="ai-tag" style="background:rgba(245,158,11,.18);border-color:rgba(245,158,11,.45);color:#fde68a">🔍 Searching all categories…</span>';}
+  filterJobs();
+}
+function filterJobs(){
+  var kw=(document.getElementById('kw').value||'').toLowerCase();
+  var loc=document.getElementById('loc-sel').value;
+  var cards=document.querySelectorAll('#jobs-grid .jc');
+  var vis=0;
+  cards.forEach(function(c){
+    var ko=!kw||kw.split(' ').some(function(w){return w&&(c.dataset.kw||'').indexOf(w)>-1;});
+    var co=!detectedCat||c.dataset.cat===detectedCat;
+    var lo=!loc||c.dataset.loc===loc;
+    c.dataset.h=(ko&&co&&lo)?'0':'1';
+    if(c.dataset.h==='0')vis++;
+  });
+  document.getElementById('no-jobs').style.display=vis===0?'block':'none';
+  document.getElementById('s-count').textContent=(kw||detectedCat||loc)?'Showing '+vis+' job'+(vis!==1?'s':''):'';
+}
+function runSearch(){smartDetect();var vis=document.querySelectorAll('#jobs-grid .jc:not([data-h="1"])').length;var kw=document.getElementById('kw').value;toast('🔍 Found '+vis+' job'+(vis!==1?'s':'')+(kw?' for "'+kw+'"':''));goTo('jobs-sec');}
+function clearSearch(){document.getElementById('kw').value='';smartDetect();}
+function pickCat(el,cat,label){document.querySelectorAll('.cat-card').forEach(function(c){c.classList.remove('sel');});el.classList.add('sel');detectedCat=cat;document.getElementById('cat-disp').textContent=label;document.getElementById('ai-bar').innerHTML='<span class="ai-tag">📁 Category: '+label+'</span>';filterJobs();goTo('jobs-sec');toast('📁 Filtered: '+label);}
+
+function autoDetectJobCat(){
+  var v=(document.getElementById('pj-title').value||'').toLowerCase()+' ';
+  var m=null;for(var i=0;i<CAT_MAP.length;i++){for(var j=0;j<CAT_MAP[i].k.length;j++){if(v.indexOf(CAT_MAP[i].k[j])>-1){m=CAT_MAP[i];break;}}if(m)break;}
+  var d=document.getElementById('pj-cat');d.textContent=m?'🤖 '+m.l:'Type a job title above…';d.style.color=m?'#6ee7b7':'#c4b5fd';
+}
+function nextPJ(){var t=document.getElementById('pj-title').value.trim();if(!t){toast('⚠️ Please enter a job title first');return;}document.getElementById('pj-s1').style.display='none';document.getElementById('pj-s2').style.display='block';document.getElementById('pjs1').className='pjs done';document.getElementById('pjs2').className='pjs on';}
+function prevPJ(){document.getElementById('pj-s2').style.display='none';document.getElementById('pj-s1').style.display='block';document.getElementById('pjs2').className='pjs';document.getElementById('pjs1').className='pjs on';}
+function submitJob(){closeModal('modal-postjob');document.getElementById('pjs1').className='pjs on';document.getElementById('pjs2').className='pjs';document.getElementById('pj-s1').style.display='block';document.getElementById('pj-s2').style.display='none';toast('🎉 Job posted successfully! Workers are being notified now.');}
+
+var curJobTitle='';
+function openJD(title,company,salary,loc,type,cat){
+  document.getElementById('jd-title').textContent=title;
+  document.getElementById('jd-co').textContent=company+' · '+cat;
+  document.getElementById('jd-sal').textContent=salary;
+  document.getElementById('jd-loc').textContent=loc;
+  document.getElementById('jd-type').textContent=type;
+  curJobTitle=title+' — '+company;
+  openModal('modal-jd');
+}
+function openApplyFromJD(){closeModal('modal-jd');openApply(curJobTitle,null);}
+function openApply(name,e){if(e)e.stopPropagation();document.getElementById('apply-job-name').textContent=name;openModal('modal-apply');}
+function submitApplication(){closeModal('modal-apply');toast('🎉 Application submitted! Track it in My Applications.');}
+function openContact(name,e){if(e)e.stopPropagation();document.getElementById('contact-name').textContent=name;openModal('modal-contact');}
+function sendContact(){closeModal('modal-contact');toast('💬 Message sent! Opening chat now.');showPage('chat');}
+
+// ── Country codes (worldwide) ──
+var COUNTRY_CODES=[
+  {c:'🇮🇳',n:'India',d:'+91'},{c:'🇺🇸',n:'United States',d:'+1'},{c:'🇨🇦',n:'Canada',d:'+1'},
+  {c:'🇬🇧',n:'United Kingdom',d:'+44'},{c:'🇦🇺',n:'Australia',d:'+61'},{c:'🇦🇪',n:'UAE',d:'+971'},
+  {c:'🇸🇦',n:'Saudi Arabia',d:'+966'},{c:'🇸🇬',n:'Singapore',d:'+65'},{c:'🇲🇾',n:'Malaysia',d:'+60'},
+  {c:'🇵🇰',n:'Pakistan',d:'+92'},{c:'🇧🇩',n:'Bangladesh',d:'+880'},{c:'🇱🇰',n:'Sri Lanka',d:'+94'},
+  {c:'🇳🇵',n:'Nepal',d:'+977'},{c:'🇩🇪',n:'Germany',d:'+49'},{c:'🇫🇷',n:'France',d:'+33'},
+  {c:'🇮🇹',n:'Italy',d:'+39'},{c:'🇪🇸',n:'Spain',d:'+34'},{c:'🇳🇱',n:'Netherlands',d:'+31'},
+  {c:'🇸🇪',n:'Sweden',d:'+46'},{c:'🇨🇭',n:'Switzerland',d:'+41'},{c:'🇮🇪',n:'Ireland',d:'+353'},
+  {c:'🇷🇺',n:'Russia',d:'+7'},{c:'🇨🇳',n:'China',d:'+86'},{c:'🇯🇵',n:'Japan',d:'+81'},
+  {c:'🇰🇷',n:'South Korea',d:'+82'},{c:'🇭🇰',n:'Hong Kong',d:'+852'},{c:'🇮🇩',n:'Indonesia',d:'+62'},
+  {c:'🇵🇭',n:'Philippines',d:'+63'},{c:'🇻🇳',n:'Vietnam',d:'+84'},{c:'🇹🇭',n:'Thailand',d:'+66'},
+  {c:'🇶🇦',n:'Qatar',d:'+974'},{c:'🇴🇲',n:'Oman',d:'+968'},{c:'🇰🇼',n:'Kuwait',d:'+965'},
+  {c:'🇧🇭',n:'Bahrain',d:'+973'},{c:'🇪🇬',n:'Egypt',d:'+20'},{c:'🇿🇦',n:'South Africa',d:'+27'},
+  {c:'🇳🇬',n:'Nigeria',d:'+234'},{c:'🇰🇪',n:'Kenya',d:'+254'},{c:'🇧🇷',n:'Brazil',d:'+55'},
+  {c:'🇲🇽',n:'Mexico',d:'+52'},{c:'🇦🇷',n:'Argentina',d:'+54'},{c:'🇳🇿',n:'New Zealand',d:'+64'},
+  {c:'🇹🇷',n:'Turkey',d:'+90'},{c:'🇮🇱',n:'Israel',d:'+972'}
+];
+function populateCountryCodes(){
+  document.querySelectorAll('.cc-auto').forEach(function(sel){
+    if(sel.dataset.filled)return;
+    var html='';
+    COUNTRY_CODES.forEach(function(item){
+      var selected=item.d==='+91'?' selected':'';
+      html+='<option value="'+item.d+'"'+selected+'>'+item.c+' '+item.d+' '+item.n+'</option>';
+    });
+    sel.innerHTML=html;
+    sel.dataset.filled='1';
+  });
+}
+populateCountryCodes();
+
+// ── Real photo upload (gallery/camera) ──
+function handlePhotoUpload(e){
+  var file=e.target.files&&e.target.files[0];
+  if(!file)return;
+  if(!file.type.startsWith('image/')){toast('⚠️ Please choose an image file.');return;}
+  if(file.size>5*1024*1024){toast('⚠️ Image too large — please choose a file under 5MB.');return;}
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    var dataUrl=ev.target.result;
+    var preview=document.getElementById('edit-av-preview');
+    preview.innerHTML='<img src="'+dataUrl+'" alt="Profile photo"/>';
+    preview.dataset.img=dataUrl;
+    toast('✅ Photo selected! Click Save Profile to apply.');
+  };
+  reader.readAsDataURL(file);
+}
+function removePhoto(){
+  var preview=document.getElementById('edit-av-preview');
+  var initials=(document.getElementById('edit-fname').value.charAt(0)+document.getElementById('edit-lname').value.charAt(0)).toUpperCase()||'RK';
+  preview.innerHTML=initials;
+  delete preview.dataset.img;
+  document.getElementById('photo-file-input').value='';
+  toast('🗑️ Photo removed');
+}
+
+function nowTime(){var d=new Date();return d.getHours()%12||12;}
+function fmtTime(date){if(!date)return'';var h=date.getHours(),m=date.getMinutes();var ap=h<12?'AM':'PM';var hh=h%12||12;return hh+':'+(m<10?'0':'')+m+' '+ap;}
+function autoGrow(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px';}
+function chatKeyHandler(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMsg();}}
+function toggleEmojiPicker(){var p=document.getElementById('emoji-picker');p.style.display=p.style.display==='flex'?'none':'flex';}
+function insertEmoji(e){var inp=document.getElementById('chat-input');inp.value+=e;inp.focus();document.getElementById('emoji-picker').style.display='none';}
+function filterConvos(val){var v=val.toLowerCase();document.querySelectorAll('.chat-ct').forEach(function(c){var n=(c.querySelector('.chat-cname')||{}).textContent||'';c.style.display=n.toLowerCase().includes(v)?'flex':'none';});}
+
+// ── Real Firestore-backed chat ──
+var activeConvoId=null;
+var activeConvoUnsub=null;
+var convoListUnsub=null;
+var convoCache={}; // convoId -> {otherUid, otherName, otherInitials, otherGradient}
+var COLORS=['linear-gradient(135deg,#6366f1,#a855f7)','linear-gradient(135deg,#10b981,#0d9488)','linear-gradient(135deg,#ec4899,#f43f5e)','linear-gradient(135deg,#3b82f6,#6366f1)','linear-gradient(135deg,#f59e0b,#ef4444)','linear-gradient(135deg,#14b8a6,#22c55e)'];
+function colorFor(uid){var sum=0;for(var i=0;i<uid.length;i++)sum+=uid.charCodeAt(i);return COLORS[sum%COLORS.length];}
+function initialsFor(name){name=(name||'').trim();if(!name)return'??';var p=name.split(' ');return (p[0].charAt(0)+(p[1]?p[1].charAt(0):'')).toUpperCase();}
+function convoIdFor(uidA,uidB){return [uidA,uidB].sort().join('_');}
+
+// Re-init conversation list whenever auth state changes
+window.addEventListener('marlip-auth-state',function(e){
+  var user=e.detail.user;
+  if(convoListUnsub){convoListUnsub();convoListUnsub=null;}
+  if(activeConvoUnsub){activeConvoUnsub();activeConvoUnsub=null;}
+  activeConvoId=null;
+  resetChatPane();
+  if(user&&fbReady&&window.MarlipDB){
+    listenToConversations(user.uid);
+  } else {
+    var list=document.getElementById('convo-list');
+    if(list)list.innerHTML='<div class="chat-empty-state" id="chat-empty-state" style="padding:30px 18px;text-align:center;color:rgba(255,255,255,0.4);font-size:12px;line-height:1.6">Log in to see your conversations, or tap <b style="color:#a78bfa">+</b> to message someone new.</div>';
+  }
+});
+
+function resetChatPane(){
+  var hdBar=document.getElementById('chat-hd-bar');if(hdBar)hdBar.style.display='none';
+  var inpRow=document.getElementById('chat-inp-row');if(inpRow)inpRow.style.display='none';
+  var msgs=document.getElementById('chat-msgs');
+  if(msgs)msgs.innerHTML='<div class="chat-empty-state" id="chat-msgs-empty" style="margin:auto;text-align:center;color:rgba(255,255,255,0.35);font-size:13px;padding:0 30px"><div style="font-size:42px;margin-bottom:10px">💬</div>Select a conversation from the left, or start a new one to begin messaging.</div>';
+}
+
+function listenToConversations(uid){
+  var F=window.MarlipFns,db=window.MarlipDB;
+  var q=F.query(F.collection(db,'conversations'),F.orderBy('lastMessageAt','desc'),F.limit(50));
+  convoListUnsub=F.onSnapshot(q,function(snap){
+    var list=document.getElementById('convo-list');if(!list)return;
+    var rows=[];
+    snap.forEach(function(docSnap){
+      var d=docSnap.data();
+      if(!d.participants||d.participants.indexOf(uid)===-1)return;
+      var otherUid=d.participants.filter(function(p){return p!==uid;})[0];
+      if(!otherUid)return;
+      var otherName=(d.participantNames&&d.participantNames[otherUid])||'Marlip User';
+      var initials=initialsFor(otherName);
+      var gradient=colorFor(otherUid);
+      convoCache[docSnap.id]={otherUid:otherUid,otherName:otherName,otherInitials:initials,otherGradient:gradient};
+      var lastMsg=d.lastMessage||'No messages yet';
+      var lastTime=d.lastMessageAt&&d.lastMessageAt.toDate?fmtTime(d.lastMessageAt.toDate()):'';
+      rows.push({id:docSnap.id,otherName:otherName,initials:initials,gradient:gradient,lastMsg:lastMsg,lastTime:lastTime});
+    });
+    if(!rows.length){
+      list.innerHTML='<div class="chat-empty-state" style="padding:30px 18px;text-align:center;color:rgba(255,255,255,0.4);font-size:12px;line-height:1.6">No conversations yet. Tap <b style="color:#a78bfa">+</b> to message someone on Marlip.</div>';
+      return;
+    }
+    list.innerHTML=rows.map(function(r){
+      return '<div class="chat-ct'+(r.id===activeConvoId?' active':'')+'" onclick="openConversation(\''+r.id+'\')">'+
+        '<div class="chat-av" style="background:'+r.gradient+'">'+r.initials+'<div class="chat-av-dot"></div></div>'+
+        '<div class="chat-ct-info"><div class="chat-cname">'+escapeHtml(r.otherName)+'</div><div class="chat-clast">'+escapeHtml(r.lastMsg)+'</div></div>'+
+        '<div class="chat-ct-meta"><div class="chat-ct-time">'+r.lastTime+'</div></div>'+
+      '</div>';
+    }).join('');
+  },function(err){console.error('Conversation list error:',err);});
+}
+
+function escapeHtml(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function openConversation(convoId){
+  if(!currentUser){toast('Please log in to chat.');return;}
+  activeConvoId=convoId;
+  document.querySelectorAll('.chat-ct').forEach(function(c){c.classList.remove('active');});
+  var info=convoCache[convoId];
+  document.getElementById('chat-hd-bar').style.display='flex';
+  document.getElementById('chat-inp-row').style.display='flex';
+  document.getElementById('chat-hd-name').textContent=info?info.otherName:'Conversation';
+  document.getElementById('chat-hd-status').textContent='Marlip user';
+  document.getElementById('chat-hd-status').style.color='rgba(255,255,255,0.4)';
+  var av=document.getElementById('chat-hd-av');
+  av.textContent=info?info.otherInitials:'??';
+  av.style.background=info?info.otherGradient:'var(--g1)';
+
+  if(activeConvoUnsub){activeConvoUnsub();activeConvoUnsub=null;}
+  var F=window.MarlipFns,db=window.MarlipDB;
+  var msgsQ=F.query(F.collection(db,'conversations',convoId,'messages'),F.orderBy('createdAt','asc'),F.limit(200));
+  activeConvoUnsub=F.onSnapshot(msgsQ,function(snap){
+    var msgs=document.getElementById('chat-msgs');
+    if(!snap.size){
+      msgs.innerHTML='<div class="chat-empty-state" style="margin:auto;text-align:center;color:rgba(255,255,255,0.35);font-size:13px"><div style="font-size:38px;margin-bottom:8px">👋</div>Say hello to start the conversation!</div>';
+      return;
+    }
+    var html='';
+    snap.forEach(function(d){
+      var m=d.data();
+      var mine=m.senderId===currentUser.uid;
+      var t=m.createdAt&&m.createdAt.toDate?fmtTime(m.createdAt.toDate()):'';
+      if(mine){
+        html+='<div class="msg-row me"><div class="msg-bubble-wrap"><div class="bubble b-me">'+escapeHtml(m.text)+'</div><div class="b-meta"><div class="b-time">'+t+'</div><div class="b-tick seen">✓✓</div></div></div></div>';
+      } else {
+        var initials=info?info.otherInitials:'??';
+        var gradient=info?info.otherGradient:'var(--g1)';
+        html+='<div class="msg-row"><div class="msg-av-sm" style="background:'+gradient+'">'+initials+'</div><div class="msg-bubble-wrap"><div class="bubble b-them">'+escapeHtml(m.text)+'</div><div class="b-meta"><div class="b-time">'+t+'</div></div></div></div>';
+      }
+    });
+    msgs.innerHTML=html;
+    msgs.scrollTop=msgs.scrollHeight;
+  },function(err){console.error('Messages listen error:',err);});
+}
+
+function sendChatMsg(){
+  var inp=document.getElementById('chat-input'),msg=inp.value.trim();if(!msg)return;
+  if(!currentUser){toast('Please log in to send messages.');return;}
+  if(!activeConvoId){toast('Select or start a conversation first.');return;}
+  document.getElementById('emoji-picker').style.display='none';
+  inp.value='';inp.style.height='auto';
+  var F=window.MarlipFns,db=window.MarlipDB;
+  F.addDoc(F.collection(db,'conversations',activeConvoId,'messages'),{
+    text:msg,senderId:currentUser.uid,createdAt:F.serverTimestamp()
+  }).then(function(){
+    return F.updateDoc(F.doc(db,'conversations',activeConvoId),{
+      lastMessage:msg,lastMessageAt:F.serverTimestamp()
+    });
+  }).catch(function(err){console.error('Send message failed:',err);toast('⚠️ Message failed to send. Please try again.');});
+}
+
+// ── New chat: find user + start conversation ──
+function openNewChatModal(){
+  if(!currentUser){toast('Please log in first to message other users.');openModal('modal-login');return;}
+  document.getElementById('newchat-search').value='';
+  document.getElementById('newchat-results').innerHTML='<div style="padding:14px;color:rgba(255,255,255,0.4);font-size:12px">Start typing a name or email to search…</div>';
+  openModal('modal-newchat');
+}
+var searchDebounce=null;
+function searchMarlipUsers(val){
+  clearTimeout(searchDebounce);
+  var v=val.trim();
+  var results=document.getElementById('newchat-results');
+  if(!v){results.innerHTML='<div style="padding:14px;color:rgba(255,255,255,0.4);font-size:12px">Start typing a name or email to search…</div>';return;}
+  results.innerHTML='<div style="padding:14px;color:rgba(255,255,255,0.4);font-size:12px">Searching…</div>';
+  searchDebounce=setTimeout(function(){
+    if(!fbReady||!window.MarlipDB){results.innerHTML='<div style="padding:14px;color:rgba(255,255,255,0.4);font-size:12px">Connecting… try again in a moment.</div>';return;}
+    var F=window.MarlipFns,db=window.MarlipDB;
+    F.getDocs(F.query(F.collection(db,'users'),F.limit(100))).then(function(snap){
+      var vLower=v.toLowerCase();
+      var matches=[];
+      snap.forEach(function(d){
+        if(currentUser&&d.id===currentUser.uid)return;
+        var data=d.data();
+        var name=(data.fullName||((data.firstName||'')+' '+(data.lastName||'')).trim());
+        var email=data.email||'';
+        if(name.toLowerCase().includes(vLower)||email.toLowerCase().includes(vLower)){
+          matches.push({uid:d.id,name:name||'Marlip User',email:email,title:data.title||''});
+        }
+      });
+      if(!matches.length){results.innerHTML='<div style="padding:14px;color:rgba(255,255,255,0.4);font-size:12px">No users found matching "'+escapeHtml(v)+'".</div>';return;}
+      results.innerHTML=matches.slice(0,15).map(function(m){
+        var initials=initialsFor(m.name);var gradient=colorFor(m.uid);
+        return '<div class="nc-result" onclick="startConversationWith(\''+m.uid+'\',\''+escapeHtml(m.name).replace(/'/g,"\\'")+'\')">'+
+          '<div class="chat-av" style="background:'+gradient+';width:34px;height:34px;font-size:11px">'+initials+'</div>'+
+          '<div><div class="nc-result-name">'+escapeHtml(m.name)+'</div><div class="nc-result-sub">'+escapeHtml(m.title||m.email)+'</div></div>'+
+        '</div>';
+      }).join('');
+    }).catch(function(err){console.error('User search failed:',err);results.innerHTML='<div style="padding:14px;color:#f87171;font-size:12px">Search failed. Please try again.</div>';});
+  },350);
+}
+function startConversationWith(otherUid,otherName){
+  if(!currentUser)return;
+  var F=window.MarlipFns,db=window.MarlipDB;
+  var convoId=convoIdFor(currentUser.uid,otherUid);
+  var ref=F.doc(db,'conversations',convoId);
+  F.getDoc(ref).then(function(snap){
+    if(snap.exists())return;
+    var names={};
+    names[currentUser.uid]=currentUser.displayName||'Marlip User';
+    names[otherUid]=otherName;
+    return F.setDoc(ref,{
+      participants:[currentUser.uid,otherUid],
+      participantNames:names,
+      lastMessage:'',lastMessageAt:F.serverTimestamp(),
+      createdAt:F.serverTimestamp()
+    });
+  }).then(function(){
+    closeModal('modal-newchat');
+    convoCache[convoId]={otherUid:otherUid,otherName:otherName,otherInitials:initialsFor(otherName),otherGradient:colorFor(otherUid)};
+    openConversation(convoId);
+  }).catch(function(err){console.error('Start conversation failed:',err);toast('⚠️ Could not start conversation. Please try again.');});
+}
+
+function filterTracker(btn,status){
+  document.querySelectorAll('.tr-tab').forEach(function(t){t.classList.remove('on');});btn.classList.add('on');
+  document.querySelectorAll('.tr-item').forEach(function(item){item.style.display=(status==='all'||item.dataset.status===status)?'flex':'none';});
+}
+
+var FT=['📢 Client posts any job — any industry — with title, salary, location and skills. Goes live instantly for all workers.','📝 Workers browse and apply with one tap. Profile, resume and portfolio sent to client automatically.','⭐ Client reviews all applicants and shortlists the top candidates to move forward with.','💬 Client and shortlisted worker chat directly inside Marlip. No third-party app needed.','🤝 Client sends a hire offer. Worker accepts with one tap. Project officially begins.','⚡ Work is underway! Both parties communicate, share files and track progress in-app.','✅ Project marked complete. Worker\'s full earnings credited — 0% commission taken.','🌟 Both parties leave honest ratings and reviews, building trust for the future.'];
+function setFlow(el,i){document.querySelectorAll('.flow-step').forEach(function(s){s.classList.remove('on');});el.classList.add('on');document.getElementById('flow-info').textContent=FT[i];}
+
+function selPlan(btn,name){
+  if(btn.classList.contains('sel'))return;
+  document.querySelectorAll('.plan-btn').forEach(function(b){b.classList.remove('sel');var pn=(b.closest('.plan').querySelector('.plan-name')||{}).textContent||'';if(b.classList.contains('p-grad'))b.textContent='Upgrade to Pro →';else if(pn==='Free')b.textContent='Get started free';else b.textContent='Go Premium';});
+  btn.classList.add('sel');btn.textContent='✓ Selected';toast('👑 '+name+' selected! Redirecting to payment…');
+}
+function addBoost(btn,name){if(btn.classList.contains('added'))return;btn.classList.add('added');btn.textContent='✓ Added to cart';toast('🚀 '+name+' added to cart!');}
+
+function setMob(id){document.querySelectorAll('.m-item').forEach(function(i){i.classList.remove('on');});var el=document.getElementById(id);if(el)el.classList.add('on');}
+
+// ── Profile Edit ──
+function addSkill(){
+  var inp=document.getElementById('new-skill-inp');
+  var val=inp.value.trim();if(!val)return;
+  var chip=document.createElement('span');chip.className='skill-chip';
+  chip.innerHTML=val+'<button class="skill-chip-rm" onclick="removeSkill(this)">✕</button>';
+  document.getElementById('edit-skill-chips').appendChild(chip);
+  inp.value='';inp.focus();
+}
+function removeSkill(btn){btn.parentElement.remove();}
+function saveProfile(){
+  var fn=document.getElementById('edit-fname').value.trim();
+  var ln=document.getElementById('edit-lname').value.trim();
+  var title=document.getElementById('edit-title').value.trim();
+  var loc=document.getElementById('edit-location').value.trim();
+  var bio=document.getElementById('edit-bio').value.trim();
+  var cc=document.getElementById('edit-phone-cc').value;
+  var phone=document.getElementById('edit-phone').value.trim();
+  var fullName=(fn+' '+ln).trim()||'Rahul Kumar';
+  var initials=(fn.charAt(0)+(ln.charAt(0)||'')).toUpperCase()||'RK';
+  var photoImg=document.getElementById('edit-av-preview').dataset.img;
+  // Update profile card
+  var nd=document.getElementById('prof-name-display');if(nd)nd.textContent=fullName;
+  var rd=document.getElementById('prof-role-display');if(rd)rd.textContent=(title||'Developer')+(loc?' · '+loc:'');
+  var av=document.getElementById('prof-av-display');
+  if(av){
+    var dot=av.querySelector('.prof-av-dot');
+    if(photoImg){av.innerHTML='<img src="'+photoImg+'" alt="'+fullName+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';}
+    else{av.textContent=initials;}
+    if(dot)av.appendChild(dot);
+  }
+  // Update nav avatar + menu (initials only, photo too small to matter there)
+  var na=document.getElementById('nav-av');if(na&&!photoImg)na.textContent=initials;
+  var pma=document.querySelector('.pm-av');if(pma&&!photoImg)pma.textContent=initials;
+  var pmn=document.querySelector('.pm-name');if(pmn)pmn.textContent=fullName;
+  // Update bio
+  var bd=document.getElementById('prof-bio-display');if(bd&&bio)bd.textContent=bio;
+  // Update skills
+  var chips=document.querySelectorAll('#edit-skill-chips .skill-chip');
+  var skills=[];chips.forEach(function(c){skills.push(c.textContent.replace('✕','').trim());});
+  var sd=document.getElementById('prof-skills-display');
+  if(sd&&skills.length){sd.innerHTML=skills.map(function(s){return '<span class="stag">'+s+'</span>';}).join('');}
+  closeModal('modal-edit-profile');
+  var phoneMsg=phone?(' 📱 '+cc+' '+phone):'';
+  toast('✅ Profile saved successfully!'+(phoneMsg?' Contact updated.':''));
+
+  // Persist to Firestore if logged in
+  if(currentUser&&fbReady&&window.MarlipDB){
+    var cat=(document.getElementById('edit-category')||{}).value||'';
+    window.MarlipFns.updateDoc(window.MarlipFns.doc(window.MarlipDB,'users',currentUser.uid),{
+      firstName:fn,lastName:ln,fullName:fullName,title:title,location:loc,
+      bio:bio,phone:phone,phoneCountryCode:cc,skills:skills,category:cat
+    }).catch(function(err){ console.error('Profile save failed:',err); });
+  }
+}
+// Close emoji picker on outside click
+document.addEventListener('click',function(e){
+  var ep=document.getElementById('emoji-picker');
+  if(ep&&ep.style.display==='flex'&&!ep.contains(e.target)&&!e.target.classList.contains('chat-emoji-btn'))ep.style.display='none';
+});
+
+// ══════════════════════════════════════════════════════════════
+// ANDROID GOOGLE PLAY BILLING BRIDGE
+// Talks to com.marlip.app.WebAppInterface (exposed as window.MarlipNative)
+// when this page runs inside the Marlip Android WebView app.
+// On plain web (claude.ai preview, regular browser), MarlipNative is
+// undefined, so every function below falls back to the existing
+// toast-only demo behaviour — nothing breaks outside the Android app.
+// ══════════════════════════════════════════════════════════════
+
+function isInNativeApp(){ return !!(window.MarlipNative && window.MarlipNative.isNativeApp && window.MarlipNative.isNativeApp()); }
+
+// Local cache of what the user owns, used to drive UI state (badges, plan labels).
+// Mirrors Firestore fields the existing app already uses: isPro, hasVerifiedBadge, boostActive.
+var marlipEntitlements = { isPro:false, hasVerifiedBadge:false, boostActive:false };
+
+function purchasePremium(){
+  if(isInNativeApp()){ window.MarlipNative.purchasePremium(); return; }
+  // Web fallback — keeps existing demo behaviour when not running in the Android app.
+  showPage('home');setTimeout(function(){goTo('pricing-sec')},100);
+}
+function purchaseBoostProfile(){
+  if(isInNativeApp()){ window.MarlipNative.purchaseBoostProfile(); return; }
+  toast('🚀 Boost Profile — open the Marlip Android app to purchase.');
+}
+function purchaseVerifiedBadge(){
+  if(isInNativeApp()){ window.MarlipNative.purchaseVerifiedBadge(); return; }
+  toast('✅ Verified Badge — open the Marlip Android app to purchase.');
+}
+function restoreNativePurchases(){
+  if(isInNativeApp()){ window.MarlipNative.restorePurchases(); return; }
+  toast('🔄 Restore Purchases is available in the Marlip Android app.');
+}
+
+// Show the live Play Store price next to each item once Android billing is ready.
+function refreshNativePriceLabels(){
+  if(!isInNativeApp())return;
+  try{
+    var premiumPrice=window.MarlipNative.getPrice('marlip_premium_monthly');
+    var boostPrice=window.MarlipNative.getPrice('marlip_boost_profile');
+    var verifiedPrice=window.MarlipNative.getPrice('marlip_verified_badge');
+    var pl=document.getElementById('premium-price-label');if(pl&&premiumPrice)pl.textContent=(marlipEntitlements.isPro?'Currently on Pro · ':'')+premiumPrice+'/month';
+    var bl=document.getElementById('boost-price-label');if(bl&&boostPrice)bl.textContent='Get more visibility · '+boostPrice;
+    var vl=document.getElementById('verified-price-label');if(vl&&verifiedPrice)vl.textContent='Build trust with clients · '+verifiedPrice;
+  }catch(e){console.error('Price label refresh failed:',e);}
+}
+
+// Persist a verified entitlement to Firestore on the logged-in user's document,
+// the same place saveProfile() writes to, so the rest of the app's UI (badges,
+// pricing page, etc.) reads from a single source of truth.
+function persistEntitlementToFirestore(fields){
+  if(!currentUser||!fbReady||!window.MarlipDB){
+    console.warn('Cannot persist entitlement — user not logged in or Firebase not ready yet.');
+    return;
+  }
+  window.MarlipFns.updateDoc(window.MarlipFns.doc(window.MarlipDB,'users',currentUser.uid),fields)
+    .catch(function(err){ console.error('Entitlement save failed:',err); });
+}
+
+function applyEntitlementToUI(sku){
+  if(sku==='marlip_premium_monthly'){
+    marlipEntitlements.isPro=true;
+    persistEntitlementToFirestore({ isPro:true, proSince: window.MarlipFns ? window.MarlipFns.serverTimestamp() : null });
+    var upgradeLabel=document.getElementById('upgrade-plan-label');if(upgradeLabel)upgradeLabel.textContent='Manage Plan';
+  } else if(sku==='marlip_boost_profile'){
+    marlipEntitlements.boostActive=true;
+    var boostUntil=new Date(Date.now()+7*24*60*60*1000); // 7-day boost window
+    persistEntitlementToFirestore({ boostActive:true, boostUntil:boostUntil.toISOString() });
+  } else if(sku==='marlip_verified_badge'){
+    marlipEntitlements.hasVerifiedBadge=true;
+    persistEntitlementToFirestore({ hasVerifiedBadge:true });
+    // Reflect immediately on the profile badge row without needing a reload.
+    var badgesRow=document.querySelector('.prof-badges');
+    if(badgesRow&&!badgesRow.querySelector('.bdg-v'))
+      badgesRow.insertAdjacentHTML('afterbegin','<span class="bdg-v">✓ Verified</span>');
+  }
+  refreshNativePriceLabels();
+}
+
+// ── Native -> Web callbacks ──
+// MainActivity.kt calls these via webView.evaluateJavascript(...) after Play Billing
+// confirms a purchase, restore, or failure. Names must match exactly.
+
+window.MarlipBillingReady=function(){
+  document.getElementById('restore-purchases-item') && (document.getElementById('restore-purchases-item').style.display='flex');
+  refreshNativePriceLabels();
+};
+
+window.MarlipBillingError=function(type,message){
+  console.error('Billing unavailable:',type,message);
+};
+
+window.MarlipPurchaseSuccess=function(sku,purchaseToken){
+  applyEntitlementToUI(sku);
+  var labels={marlip_premium_monthly:'🎉 Welcome to Marlip Premium!',marlip_boost_profile:'🚀 Profile boosted for the next 7 days!',marlip_verified_badge:'✅ Verified Badge unlocked!'};
+  toast(labels[sku]||'✅ Purchase successful! Your feature is now unlocked.');
+};
+
+window.MarlipPurchasesRestored=function(skus){
+  if(!skus||!skus.length){ toast('No previous purchases found to restore.'); return; }
+  skus.forEach(function(sku){ applyEntitlementToUI(sku); });
+  toast('🔄 Your previous purchases have been restored.');
+};
+
+window.MarlipPurchasePending=function(sku){
+  toast('⏳ Your purchase is pending — it will unlock automatically once confirmed.');
+};
+
+window.MarlipPurchaseFailed=function(message){
+  toast('⚠️ '+(message||'Purchase failed. Please try again.'));
+};
+
+window.MarlipPurchaseCancelled=function(){
+  // Silent — user intentionally backed out of the Play purchase sheet.
+};
+
+// If MarlipNative is already present by the time this script runs (WebView injects
+// it before page load), refresh price labels right away too.
+if(isInNativeApp()) refreshNativePriceLabels();
+</script>
+</body>
+</html>
